@@ -1,0 +1,1033 @@
+IEEE JOURNAL OF BIOMEDICAL AND HEAL TH INFORMA TICS, VOL. 28, NO. 5, MA Y 2024 3123
+Exploring Nutritional Inﬂuence on Blood Glucose
+Forecasting for T ype 1 Diabetes Using
+Explainable AI
+Giovanni Annuzzi , Andrea Apicella , Pasquale Arpaia , Senior Member, IEEE , Lutgarda Bozzetto ,
+Sabatina Criscuolo , Graduate Student Member, IEEE , Egidio De Benedetto , Senior Member, IEEE ,
+Marisa Pesola , and Roberto Prevete
+Abstract—Type 1 diabetes mellitus (T1DM) is character-
+ized by insulin deﬁciency and blood sugar control issues.
+The state-of-the-art solution is the artiﬁcial pancreas (AP),
+which integrates basal insulin delivery and glucose mon-
+itoring. However, APs are unable to manage postprandial
+glucose response (PGR) due to limited knowledge of its
+determinants, requiring additional information for accurate
+bolus delivery, such as estimated carbohydrate intake. This
+study aims to quantify the inﬂuence of various meal-related
+factors on predicting postprandial blood glucose levels
+(BGLs) at different time intervals (15 min, 60 min, and 120
+min) after meals by using deep neural network (DNN) mod-
+els. The prediction models incorporate preprandial blood
+glucose values, insulin dosage, and various meal-related
+nutritional factors such as intake of energy, carbohydrates,
+proteins, lipids, fatty acids, ﬁbers, glycemic index, and
+glycemic load as input variables. The impact of input fea-
+tures was assessed by exploiting eXplainable Artiﬁcial In-
+telligence (XAI) methodologies, speciﬁcally SHapley Addi-
+tive exPlanations (SHAP), which provide insights into each
+feature’s contribution to the model predictions. By lever-
+aging XAI methodologies, this study aims to enhance the
+Manuscript received 9 August 2023; revised 6 November 2023; ac-
+cepted 24 December 2023. Date of publication 29 December 2023;
+date of current version 7 May 2024. This work was supported in part
+by the University of Naples Federico II through AI4PG Project un-
+der the FRA-Finanziamento per la Ricerca di Ateneo initiative, in part
+by the Italian Ministry of Health, through the project “DHeal COM –
+HUB LIFESCIENZE DIGIT AL HEAL TH PROXIMITY MEDICINE” - CUP:
+E63C22003790001, in part by the European Union - FSE-REACT -EU,
+PON Research and Innovation 2014-2020 DM1062/2021 under contract
+18-I-15350- 2, in part by the Ministry of University and Research, PRIN
+research project “BRIO – BIAS, RISK, OP ACITY in AI: design, veriﬁca-
+tion and development of T rustworthy AI”, under Project 2020SSKZ7R, in
+part by the Ministry of University and Research through the PNRR MUR
+under Project PE0000013-FAIR (CUP: E63C22002150007), in part by
+PNRR DM 351/2022 - M4C1 under Contract 38-412-18-DOT20JKTY9-
+413, and in part by the European Union - FSE-REACT -EU, PON
+Research and Innovation 2014-2020, DM 1061/2021 under Contract
+DOT19X7NYL-2. (Corresponding author: Egidio De Benedetto.)
+Giovanni Annuzzi and Lutgarda Bozzetto are with the Department of
+Clinical Medicine and Surgery, University of Naples Federico II, 80138
+Naples, Italy (e-mail: annuzzi@unina.it; lutgarda.bozzetto@unina.it).
+Andrea Apicella, Pasquale Arpaia, Sabatina Criscuolo, Egidio De
+Benedetto, Marisa Pesola, and Roberto Prevete are with the Depart-
+ment of Electrical Engineering and Information T echnology (DIETI),
+University of Naples Federico II, 80138 Naples, Italy (e-mail: and.api.
+univ@gmail.com; pasquale.arpaia@unina.it; sabatina.criscuolo@unina.
+it; egidio.debenedetto@unina.it; marisa.pesola@unina.it; rprevete@
+unina.it).
+Digital Object Identiﬁer 10.1109/JBHI.2023.3348334
+interpretability and transparency of BGL prediction mod-
+els and validate clinical literature hypotheses. The ﬁndings
+can aid in the development of decision-support tools for
+individuals with T1DM, facilitating PGR management and
+reducing the risks of adverse events. The improved under-
+standing of PGR determinants may lead to advancements
+in AP technology and improve the overall quality of life for
+T1DM patients.
+Index Terms —Predictive models, postprandial blood
+glucose response, machine learning, explainable artiﬁcial
+intelligence, interpretability, meal-related features.
+I. I NTRODUCTION
+T
+YPE 1 diabetes mellitus (T1DM) is an autoimmune disor-
+der characterized by the destruction of pancreatic β-cells,
+inadequate insulin production, and compromised glycemia reg-
+ulation [1]. As a result, the primary objective in T1DM manage-
+ment is achieving glycemia control via exogenous insulin admin-
+istration. The accurate determination of insulin dosage at speciﬁc
+time points presents a signiﬁcant challenge, as patients face
+ﬂuctuations in metabolic needs [2]. Recent years have witnessed
+remarkable technological advancements with the emergence of
+closed-loop systems, commonly known as the artiﬁcial pancreas
+(AP). These innovative systems aim to replicate physiological
+insulin release through automated, glucose-responsive insulin
+delivery. Comprising an insulin pump, a continuous glucose
+monitor (CGM), and a control algorithm built on heuristics and
+theoretical knowledge, the AP systems are designed to optimize
+glycemia control by minimizing both hyperglycemic and hypo-
+glycemic episodes [3]. In spite of their successful automation
+of basal insulin delivery, AP systems encounter challenges in
+efﬁciently addressing postprandial glucose regulation (PGR), a
+critical concern for individuals with T1DM who must manually
+determine the preprandial insulin dose based on meal informa-
+tion [4].
+To overcome this challenge, the integration of innovative
+decision support algorithms into T1DM therapy can poten-
+tially facilitate PGR management. Advanced methods of ar-
+tiﬁcial intelligence (AI), speciﬁcally machine learning (ML),
+focusing on predicting future blood glucose levels (BGLs) of-
+fer a potential approach for improving diabetes treatment and
+© 2023 The Authors. This work is licensed under a Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 License. For more
+information, see https://creativecommons.org/licenses/by-nc-nd/4.0/
+3124 IEEE JOURNAL OF BIOMEDICAL AND HEAL TH INFORMA TICS, VOL. 28, NO. 5, MA Y 2024
+mitigating adverse events [5], [6]. Existing literature highlights
+the potential of ML-based approaches, including artiﬁcial neural
+networks, to predict future BGLs, enabling early detection of
+hypo- and hyperglycemic events, and optimizing insulin ad-
+ministration [6], [7], [8]. This knowledge can be integrated
+into closed-loop systems, like AP , to improve insulin delivery
+adequacy. However, predicting BGLs remains challenging due
+to various factors beyond insulin infusions, including meal
+intake, physical activity, sleep patterns, and emotional states,
+which impact real glucose signals [9]. Despite the importance
+of these factors, there is a scarcity of models that incorporate
+them into their framework, also considering the lack of real
+data availability. Prior studies [10], [11] investigated the role of
+nutritional factors as input components in forecasting post-
+prandial BGLs over various prediction horizons (PHs). These
+reported a signiﬁcant impact of nutritional factors on the pre-
+dicted BGLs, with increasing PHs showing more inﬂuence.
+Nonetheless, the aforementioned works, as the majority of BGLs
+prediction models in the literature, lack interpretability, render-
+ing them as black boxes for ML scientists, healthcare practi-
+tioners, and patients. Indeed, in the ﬁeld of decision-support
+models for medicine, there is a growing demand for transparent
+models capable of generating dependable and interpretable pre-
+dictions [12]. In this regard, eXplainable Artiﬁcial Intelligence
+(XAI) has emerged as a crucial research area. XAI encompasses
+a range of techniques and methodologies with the primary
+objective of providing human-understandable explanations for
+the decisions and predictions generated by AI models [13], [14].
+As a result, various methodologies and algorithms have been
+developed to unveil the inner workings of AI models and their
+decision-making processes [15].
+Within this context, the present study aims to investigate
+the impact of speciﬁc input features on BGLs prediction by
+employing XAI methodologies. To achieve this objective, a
+postprandial BGL prediction model is proposed, having as fea-
+tures BGL values, the quantity of insulin administered during
+mealtime, microboluses of insulin provided by the AP system
+before the meal, as well as meal-related attributes (e.g., intake
+of energy, carbohydrates, proteins, lipids, fatty acids, ﬁber,
+cholesterol, glycemic index, and glycemic load). This inves-
+tigation speciﬁcally involves the development of three distinct
+prediction models, with PHs of 15 min, 60 min, and 120 min
+after the meal. To assess the inﬂuence of each input feature and
+to conﬁrm clinical evidence on the importance of nutritional
+factors, the SHapley Additive exPlanations (SHAP) approach
+is exploited [16]. In this regard, it is worth mentioning that the
+aim of this research is the assessment of the relative inﬂuence
+of various nutritional factors, and not towards the development
+of an advanced predictive model for glucose levels. Thus, in the
+proposed approach, the predictive model serves as a means to
+an end, rather than the primary object. According to our current
+understanding, the comprehensive impact of various nutritional
+factors on BGLs in T1DM appears as not thoroughly addressed
+with respect to XAI, but only from a clinical point of view, in
+the existing literature [17], [18], [19].
+The work is structured as follows. Section II presents a
+thorough literature review on ML-powered BGL prediction
+systems and XAI applications, highlighting the current state of
+T ABLE I
+PREDICTION PERFORMANCE COMP ARISON IN CURRENT LITERA TURE.P H
+[PREDICTION HORIZON], RMSE [R OOT MEAN SQUARED ERROR]
+knowledge and gaps in the ﬁeld. Sections III and IV outline
+the methodology employed, including data collection and study
+design. Section V reports the obtained results, providing detailed
+insights into the measured parameters and their signiﬁcance.
+Building upon this, Section VI presents a comprehensive dis-
+cussion, interpreting the ﬁndings within the context of existing
+diabetes management strategies. Finally, Section VII summa-
+rizes the key ﬁndings and paves the way to future works.
+II. R ELA TEDWORKS
+In recent years, ML has disclosed new perspectives in AP
+systems, providing the opportunity to successfully extract
+knowledge from data. Particularly, ML methodologies focused
+on predicting future BGLs have emerged as a promising ap-
+proach for empowering individuals with T1DM [6], [9], [20],
+[21], effectively addressing the limitations associated with ad-
+verse events [5]. In the literature, several ML-based strategies,
+such as deep neural networks (DNNs), have demonstrated po-
+tential in BGL prediction and early detection of hypo- and
+hyperglycemic events, leading to improved preprandial insulin
+administration. In particular, numerous studies have investigated
+BGL prediction using different neural network models, includ-
+ing Feed Forward Neural Network (FFNN) [10], [22], [23],
+[24], Long Short Term Memory (LSTM) [25], [26], [27], [28],
+[29], [30], and Convolutional Neural Network (CNN)[31], [32].
+Although these ML models achieve satisfactory performance
+in predicting BGLs (see Table I), their lack of interpretability
+remains a signiﬁcant issue [33].
+Indeed, in the ﬁeld of medical ML research, an ongoing debate
+revolves around the importance of transparent models capable
+of producing reliable and interpretable predictions [34].T h e
+process of deﬁning a medical problem that can be effectively
+addressed through ML, acquiring relevant data, cleansing the
+data, and reﬁning the ML model to achieve optimal perfor-
+mance still requires substantial effort. As a result, researchers
+often overlook or neglect the incorporation of explainability
+methods. However, there has been a noticeable surge in the
+number of scientiﬁc papers focusing on several applications of
+XAI, such as image classiﬁcation [35], [36], [37] and natural
+language processing [35], [38], [39]. Surely, in recent years, the
+ANNUZZI et al.: EXPLORING NUTRITIONAL INFLUENCE ON BLOOD GLUCOSE FORECASTING 3125
+Fig. 1. Pipeline of the proposed approach. Data from 15 T1DM patients are selected from the dataset and ﬁltered to reduce noise. Eight statistical
+attributes are computed from the preprandial glycemic history and considered input features along with preprandial glycemic values, administered
+insulin, and meal-related factors. For each of the three PHs, a fully-connected DNN model is optimized via a grid search of hyperparameters and
+validated using the LOSO-CV strategy . Then, the top-performing model is subjected to the XAI method for output interpretation. Shapley values are
+computed for all input features to evaluate their inﬂuence on the prediction.
+healthcare domain has also been affected, especially involving
+biomedical [40] and tabular data [34]. This growing interest
+is motivated not only by the necessity of explaining existing
+black-box models and developing interpretable white-box mod-
+els, but also by the critical importance of proactively addressing
+concerns related to discrimination and biases within datasets
+and model training [33], in order to prevent disparities and
+promote equitable representation of the patients’ population in
+AI-powered systems.
+In this context, the SHAP method [16] has emerged as
+rigorous approach and wide-ranging applicability. As a model-
+agnostic technique, SHAP allows the quantiﬁcation of each
+feature’s contribution to the prediction process. Notably, SHAP
+efﬁciently provides both global and local explanations, unify-
+ing disparate approaches such as Local Interpretable Model-
+agnostic Explanations (LIME) [35], DeepLIFT [41], and
+Layer-wise Relevance Propagation (LRP) [42]. Furthermore, a
+signiﬁcant advantage of SHAP over other XAI techniques is its
+versatility, as it can be employed in both classiﬁcation [43] and
+regression problems [44].
+In diabetes management, XAI applications in the current
+literature mostly relates to predicting early asymptomatic stages
+of diabetes for early diagnosis [45], [46] or assessing the risks of
+adverse events[47], [48] in an interpretable manner. As for BGLs
+prediction, a personalized bidirectional LSTM model equipped
+with interpretability tools has been proposed in [49] using data
+from six T1DM patients. Speciﬁcally, the Shapley values related
+to CGM measurements, administered insulin, physical activity,
+and meal carbohydrates were calculated on the network output at
+PHs of 30 min and 60 min. Physical activity had limited effects
+on the regression performance and was therefore disregarded,
+while CGM values and carbohydrates showed a positive impact
+on the predicted glucose value, in contrast to the negative impact
+of insulin. In [50] a decision tree algorithm has been proposed to
+predict various characteristics of PGR in women with gestational
+diabetes. The Shapley values were computed to identify the most
+signiﬁcant contributors among CGM measurements, responses
+from habit surveys, demographic information, and meal-related
+features. Findings revealed the glycemic load, amount of carbo-
+hydrates, type of meal, amount of starch, and food consumed
+6 hours before the current meal as the prominent factors. De-
+spite these compelling studies, the application of XAI to AP
+research remains largely unexplored, primarily attributed to the
+complexity of the BGL prediction problem and the novelty of
+the explainability trend in this ﬁeld.
+III. M A TERIALS AND METHODS
+This section provides an overview of the dataset used and
+presents the proposed method. As mentioned in Section I,t h e
+objective of this study was to assess the inﬂuence of input
+features on the predictive capability of BGLs. In order to achieve
+this goal, an XAI methodology was employed. The schematic
+representation of the proposed method is illustrated in Fig. 1.
+A. Dataset Description
+This study was conducted on the AI4PG dataset, provided by
+the Diabetes Outpatient Clinic of Federico II University Hospital
+in Naples, Italy [25]. The utilization of this dataset in the present
+study received the necessary ethical approval from the Ethical
+Committee of University of Naples Federico II (Registration
+number 338/20).
+The dataset comprises tabular data collected from 25 individ-
+uals diagnosed with T1DM equipped with a closed-loop system,
+the Medtronic MiniMed 670G [51]. Within the patients’ group,
+there were 12 males and 13 females, with an average age of
+40± 12 years and a duration of diabetes of 15± 12 years. In
+addition to the measured CGM values and the administered
+insulin doses, the dataset incorporates information regarding
+the patients dietary habits. More in detail, the CGM values and
+insulin data were automatically extracted from the closed-loop
+system, whereas nutritional data were obtained from a 7-day
+food record that is the golden standard for measuring dietary
+habits. All foods and drinks consumed (including dressings)
+were reported providing as much detail as possible (i.e. cooking
+methods, brands names). Energy intake, nutrient composition,
+3126 IEEE JOURNAL OF BIOMEDICAL AND HEAL TH INFORMA TICS, VOL. 28, NO. 5, MA Y 2024
+glycaemic index, and glycaemic load were estimated using a val-
+idated software (Metadieta) [52]. Each entry within the dataset
+corresponds to a speciﬁc meal, encompassing a range of CGM
+measurements (mg/dL) capturing pre- and postprandial BGLs.
+Overall, the dataset comprises 1264 meals, including breakfasts,
+lunches, and dinners, with CGM glycemia values available at
+5-min intervals from 30 min before the meal to 120 min after.
+Multiple features associated with each meal are estimated and
+reported, including the intake of energy (kcal), the quantities of
+carbohydrates (g), proteins (g), lipids (g), fatty acids (g), ﬁbers
+(g), and cholesterol (mg), as well as the corresponding glycemic
+index (GI) and glycemic load (GL) values. Furthermore, the
+dataset provides insights into insulin delivery. Speciﬁcally, it
+includes information on the microboluses administered by the
+AP , spanning three hours before the meal until mealtime, along
+with manual boluses (MBs) of insulin delivered at mealtime
+(in I.U.). The MB insulin dosage was calculated by the patient,
+considering the quantity of carbohydrates and meal intake.
+Participants were not required to provide data regarding their
+physical activity levels. Nevertheless, over the observation pe-
+riod, no cases of temporary blood glucose targets indicative of
+physical exercise sessions were observed.
+B. Proposed Method
+To investigate the inﬂuence of speciﬁc features on BGLs
+prediction, three ML-based systems employing Feed Forward
+Neural Networks (FFNN) [53] to forecast postprandial BGLs
+in patients individuals diagnosed with T1DM are proposed.
+Different PHs (15 min, 60 min, and 120 min) after a meal are
+considered.
+The FFNNs took as input features:
+r a 30 min window of BGLs ( Gly_30b - Gly_0) along
+with associated statistical attributes such as minimum
+(Gly_min), maximum (Gly_max), mean (Gly_mean),
+standard deviation ( Gly_std), peak-to-peak difference
+(Gly_ptp), median (Gly_median), kurtosis (Gly_kurt),
+and skewness (Gly_skew);
+r information regarding the insulin dosages:
+– manually-administered bolus (MB) of insulin ( Bolus)
+at mealtime;
+– cumulative sum of microboluses delivered by the
+closed-loop system worn by patients in the three-hour
+interval preceding the meal ( Ins_history), as an ab-
+solute measure of the system’s insulin delivery;
+r meal-related information:
+– energy intake (Energy );
+– carbohydrates ( Carbo ), glycemic index ( GI),
+glycemic load (GL);
+– Proteins ;
+– Fibers ;
+– Lipids, monounsaturated fatty acids ( MUFA ),
+polyunsaturated fatty acids ( PUFA ), saturated fatty
+acid (SAFA ),Cholesterol .
+The data were preprocessed by selecting for each patient a
+number of observations between 30 and 100. Then, the prepran-
+dial BGLs were ﬁltered with the Savinsky-Golay technique [54]
+to smooth out noise and leave the dynamics unchanged. Fully-
+connected DNNs were exploited to forecast BGLs. In order
+to determine optimal hyperparameter values of the FFNN at
+different PHs, a grid search strategy [53] was adopted. Ulti-
+mately, three separate models were derived, speciﬁcally tai-
+lored to predict at distinct PHs: 15 min, 60 min, and 120 min.
+Each model was validated by using Leave-One-Subject-Out
+Cross-V alidation (LOSO-CV) strategy. Among various vali-
+dation methods, such as holdout and k-fold, the LOSO-CV
+approach stands out as one of the most robust validation methods
+for inter-subject analysis. Indeed, being the test set composed of
+data belonging to a subject not seen during the training, LOSO-
+CV provides a reliable evaluation of the model performance
+on new and unencountered data. Additional details concerning
+the preprocessing step and experimental setup are reported in
+Section IV. The assessment of prediction performance for each
+postprandial PH was carried out through Root Mean Square
+Error (RMSE), deﬁned by the following equation:
+RMSE =
+√
+1
+N
+∑
+N
+(ˆyt −yt)2 (1)
+where ˆyt and yt represent the predicted and measured BGLs at
+time instant t, respectively; and N denotes the total number of
+observations in the dataset.
+As the central focus of this study lies in achieving an in-
+terpretable decision-support system for T1DM management,
+special attention was given to addressing the crucial aspect of
+interpretability. To this purpose, the SHAP technique [16] was
+employed to analyze the impact of features on the output model.
+C. Model Interpretability: SHAP
+SHAP [16] is a method to explain individual predictions, pro-
+viding relevance scores to each input feature. This methodology
+utilizes Shapley values, derived from coalitional game theory, to
+attribute the contribution of each feature to the ﬁnal prediction.
+The basic principle of SHAP technique is to decompose the
+model output into the cumulative impacts of individual features.
+For complex models such as DNNs, the adopted SHAP method
+(i.e., Kernel SHAP) relies on weighted linear regression to
+compute the importance of each feature. In particular, it employs
+a simpler explanation model g, which serves as an interpretable
+approximation of the original prediction model. Given M input
+features, the Shapley value explanation g(z′) is conceptually
+derived using a linear additive model [16]:
+g(z′)= φ0 +
+M∑
+j=1
+φjz′
+j, (2)
+where z′
+j denotes the presence (1) or absence (0) of the fea-
+ture j; φj is the Shapley value representing the relative feature
+contribution; andφ0 is the base value when all input features are
+absent (0).
+By assigning a value to each input, SHAP allows for a com-
+prehensive understanding of how and to what extent each feature
+inﬂuenced the ﬁnal prediction. This is achieved through system-
+atic analysis of various feature combinations, calculating their
+ANNUZZI et al.: EXPLORING NUTRITIONAL INFLUENCE ON BLOOD GLUCOSE FORECASTING 3127
+individual effects on predictions when combined with others. In
+practice, for each combination, certain inputs are held constant
+at their actual values, while the features under evaluation are
+randomly perturbed.
+To estimate the global relevance of each input on the model’s
+outcome, it is possible to compute the feature importance.
+Speciﬁcally, the absolute Shapley values of feature j were
+averaged across the data as follows:
+Ij = 1
+n
+n∑
+i=1
+⏐⏐⏐φ(i)
+j
+⏐⏐⏐ (3)
+wheren is the number of instances in the dataset.
+One notable characteristic of SHAP is its model-agnostic
+nature, making it applicable to a wide range of ML models. Ad-
+ditionally, SHAP offers consistent explanations, i.e. provides the
+same explanation for a given model and dataset, and effectively
+accommodates complex model behaviors, including interactions
+among features. This adaptability highlights its effectiveness in
+capturing intricate relationships within the data.
+IV . EXPERIMENTS
+In this section, the conducted experiments are illustrated,
+together with the preprocessing and the experimental setup
+adopted. The main steps of the proposed pipeline are reported in
+Fig. 1. After a ﬁrst data preprocessing step (data selection, ﬁlter-
+ing, and statistical measures calculation), a Leave-One-Subject-
+Out Cross-V alidation (LOSO-CV) model validation procedure
+was carried out with a hyperparameter optimization. Finally,
+found the best model, SHAP technique was exploited for inter-
+pretability.
+A. Preprocessing Step
+A subgroup of 15 subjects was selected from the initial cohort
+of 25 patients in the AI4PG dataset. The selection criterion was
+a minimum of 30 recorded meals per person. In cases where the
+number of recorded meals exceeded 100, only the ﬁrst 100 meals
+were considered for the analysis. This rigorous selection aimed
+to ensure an adequate number of data points for reliable and
+robust analysis, resulting in a ﬁnal dataset of 1036 meal records
+from 15 subjects. For each dataset entry, the Savitzky-Golay
+ﬁltering technique [54] with a ﬁrst-order polynomial and a 15-
+step sliding window was employed to smooth the BGLs trends.
+Speciﬁcally, BGL values measured each 5 min from 30 min
+prior to the meal until the mealtime were utilized as inputs for
+the FFNN model. Additionally, 8 statistical measures, computed
+from the preprandial BGLs values for each meal entry, were
+incorporated as additional input: minimum, maximum, mean,
+standard deviation, median, peak-to-peak difference, kurtosis,
+and skewness. In addition, microboluses administered by the
+AP system in the 3h before the meal were summed to obtain
+a single quantity that takes into account the amount of basal
+insulin. Finally, all features were scaled using min-max scaling
+strategy (see Section IV -Bfor more details).
+T ABLE II
+SEARCH SPAC EADOPTED DURING THE GRID SEARCH FOR TUNING
+HYPERP ARAMETERS
+B. Experimental Setup
+After the preprocessing, a ML model validation proce-
+dure was conducted. As mentioned in Section III-B, FFNNs
+were employed to predict postprandial BGLs at different PHs
+(15 min, 60 min, 120 min). In order to identify the optimal
+hyperparameters for the FFNN models, a grid search strategy
+was exploited. More speciﬁcally, Table II provides the tuned
+hyperparameters and the search spaces. Relatively shallow neu-
+ral networks were considered, with a number of layers ranging
+from 1 to 3. Incorporation of a regularization term, employing
+weight decay with a penalty on L2 norm, was employed while
+systematically varying the weight decay values, as illustrated
+in Table II. The maximum number of epochs was established
+at 1000, with a patience value of 10 for the stopping criteria,
+as a usual trade-off between computational complexity and the
+model’s generalization capability[53]. Ultimately, three distinct
+models were derived, each speciﬁcally tailored for predicting
+BGLs at different PHs.
+The proposed method was validated using the LOSO-CV
+strategy to effectively address inter-subject variability. This it-
+erative approach includes training the model on n-1 subjects,
+where n indicates the total number of subjects in the dataset,
+and considering the subject excluded during the training process
+as a test to assess the model. Moreover, in each iteration of
+the LOSO-CV strategy, all data underwent min-max scaling,
+taking into account the minimum and maximum values from
+the training data. The data were scaled to adjust the different
+scales of the involved features.
+Each model was evaluated on the test set by using RMSE as
+described in Section III-B.
+Subsequent to the identiﬁcation of the best-performing mod-
+els at 15 min, 60 min, and 120 min after the meal, the FFNNs
+were retrained, wherein data from the patient with the best
+RMSE was excluded to form the test set. Finally, the inter-
+pretation of the models’ output was accomplished through the
+utilization of the SHAP , described in Section III-C.
+V. R ESUL TS
+A. Prediction Results
+The model’s performance was evaluated by computing the
+RMSE between the real and predicted BGLs generated by the
+FFNNs at different PH after the meal (15 min, 60 min, 120 min).
+3128 IEEE JOURNAL OF BIOMEDICAL AND HEAL TH INFORMA TICS, VOL. 28, NO. 5, MA Y 2024
+T ABLE III
+PERFORMANCE AT DIFFERENT PREDICTION HORIZON (PH) OF THE
+PROPOSED FFNN MODELS BY MEANS OF ROOT MEAN SQUARED ERROR
+(RMSE) AND SELECTED HYPERP ARAMETERSVALUES
+The mean and standard deviation of the RMSEs are summarized
+in TableIII, alongside the selection of the best model. The results
+were obtained by averaging the RMSEs across n folds of the
+LOSO-CV strategy, where n represents the number of patients
+considered, in this case, 15.
+Final performance in terms of RMSE was found to be compa-
+rable to previous literature (e.g. [21], [23], [27], [31] in Table I).
+However, it is essential to acknowledge that differences in data
+utilization, experimental conditions, preprocessing techniques,
+and hyperparameter conﬁgurations among various studies may
+inﬂuence the outcomes, making an unbiased comparison of the
+proposed methods challenging.
+Moreover, unlike other studies in the literature that often
+employed hold-out or k-fold cross-validation strategies [10],
+[20], [23], [59], [60], this investigation opted for the LOSO-CV
+approach. LOSO-CV is considered one of the most reliable
+validation methods for inter-subject analysis, as it accounts for
+the variability among subjects.
+B. Interpretability Results
+As discussed in Section I, the aim of this study is to quantify
+the impact of input features, especially meal-related features,
+on postprandial BGLs prediction by using XAI methodologies.
+Speciﬁcally, the SHAP technique (see Section III-C) was em-
+ployed to interpret each trained FFNNs.
+First, feature importance analysis was conducted for assessing
+the global inﬂuence of each speciﬁc input feature on the models’
+output. Speciﬁcally, following (3), the absolute Shapley values
+of feature j were averaged across the data of a single patient.
+Subsequently, the average importance of each feature was com-
+puted over 15 patients. The calculated feature importance for
+each PH are presented in Fig.2, providing a concise visualization
+of the average contribution of individual features to the model
+output. The length of each bar reﬂects the mean of the absolute
+Shapley values per feature across all data, helping identify the
+most inﬂuential factors. Higher feature importance values for
+a feature correspond to heightened impacts on increasing or
+decreasing the ﬁnal prediction. In Fig. 2(a), it can be observed
+that the most inﬂuential features are those related to glycemia,
+with the exception of Gly_kurt and Gly_skew, which appear
+negligible, along with the marginal impact of administered
+insulin and nutritional factors. The situation begins to change
+atPH =6 0m i n in Fig. 2(b), with an increasing importance of
+certain factors such as Carbo, Lipids, Energy, Bolus, and GL.
+Finally, in Fig. 2(c), there is a further decrease in the effect of
+glycemic features and an increase in meal-related factors. The
+main exception is represented byGly_25b, which remains highly
+impactful at PH = 120 min .
+However, feature importance does not allow a thorough un-
+derstanding of the features’ effects. In order to evaluate the
+relationship between the value of the input variable and the pre-
+diction output, summary plots have been exploited and reported
+in Fig. 3. This representation takes advantage of the importance
+of features to order them in a descending manner, and at the same
+time shows the relationship between the value of the input vari-
+able and its impact on prediction. Speciﬁcally, summary plots of
+Shapley values, as shown in Fig. 3 for a single subject, provide
+a global perspective on feature importance and its underlying
+drivers by showing the distribution of individual feature con-
+tributions. As observed, certain glycemic features (i.e., Gly_0)
+exhibit a positive correlation for all the PHs, wherein higher
+input values correspond to higher predictions. Conversely, an
+inverse pattern is noticed for Gly_30b, wherein higher input
+values lead to lower predictions, and lower input values result in
+higher predictions. In Fig. 3(a), Carbo does not appear as a row
+because its inﬂuence atPH =1 5m i nis negligible, just like the
+other meal-related factors at the bottom. On the other hand, as
+already observed from the feature importance plots, it becomes
+essential to take into account the meal-related factors as the PH
+extends. In Fig. 3(b) and (c), it is evident that at lower values of
+Carbo, the impact is concentrated on very low negative SHAP
+values. However, as the feature value grows, the intensity of the
+impact towards positive SHAP values also grows, resulting in
+higher predicted outputs. Interestingly,Bolus and GL exhibit the
+opposite behavior.
+Ultimately, Shapley correlation matrices were employed for
+gaining deeper insights into feature interplay. For the sake of
+brevity, Shapley correlation matrices for a single subject are
+presented in Fig. 4. These grids reveal intricate feature rela-
+tionships by calculating correlations between Shapley values
+for pairwise feature combinations. Unlike standard correlation
+matrices computed on input features, Shapley value correlations
+consider individual feature effects on the prediction, thus expos-
+ing potential counter-intuitive relationships between features.
+The heatmaps in Fig. 4 illustrate patterns of alignment (red) or
+opposition (blue) in feature contributions on the output for all
+ANNUZZI et al.: EXPLORING NUTRITIONAL INFLUENCE ON BLOOD GLUCOSE FORECASTING 3129
+Fig. 2. Boxplots for feature importance analysis at (a) 15 min, (b) 60 min, and (c) 120 min after mealtime. Each feature bar corresponds to the
+average importance computed over 15 subjects, and the error bars indicate the associated standard deviation. Before the meal: Gly 30b to Gly 5b
+- glycemia history from 30 min to 5 min before the meal; Gly median - median of glycemia history from 30 min before meal to mealtime; Gly mean -
+mean of glycemia history; Gly std - standard deviation of glycemia history; Gly ptp - peak-to-peak difference of glycemia history; Gly min - minimum
+of glycemia history; Gly max - maximum of glycemia history; Gly kurt - kurtosis of glycemia history; Gly skew - skewness of glycemia history; Ins
+history - sum of microboluses delivered by HCLS within the three-hour period preceding the meal. At mealtime: Gly 0 - glycemia value; Bolus -
+manual bolus of insulin. Meal-related: GL - glycemic load; Carbo - grams of carbohydrates; GI - glycemic index; Proteins - grams of proteins; Lipids
+- grams of lipids; SAFA - grams of saturated fatty acid; MUFA - grams of mono-unsaturated fatty acids; PUFA - grams of poly-unsaturated fatty acid;
+Cholesterol - milligrams of cholesterol; Fibers - grams of ﬁbers; Energy - kcal of energy .
+three PHs on the best fold. Notably, the intensity of values in the
+top-left area of the heatmaps indicates strong correlations among
+features related to glycemic history. Speciﬁcally, Fig. 4(b) and
+(c) demonstrate consistency between the effects of Gly_30b and
+Gly_25b, while the behavior changes fromGly_20b to Gly_0.I n -
+terestingly, the effects of nutritional factors related to meals show
+limited correlations with glycemia. Stronger SHAP correlations
+are observed between Energy and meal nutritional components,
+such as Carbo and Lipids.A tPH = 120 min, these correlation
+values demonstrate increased strength, as evidenced by the
+intensiﬁcation of values in the bottom-right area of the heatmap.
+Additionally, the effect of insulin administered before the meal
+(Ins_history) is partially correlated with glycemic history (from
+Gly_30b to Gly_median), probably given its computation based
+on CGM measurements.
+VI. D ISCUSSION
+The present study evaluated the performance of the proposed
+FFNN models for predicting BGLs. The models’ RMSE per-
+formance, as depicted in Table III, demonstrated a level of
+accuracy that was comparable to the ﬁndings reported in Table I
+of previous studies. However, it is crucial to acknowledge that
+direct comparisons between different studies should be inter-
+preted with caution. Several factors can inﬂuence the outcomes,
+including variations in data sources, experimental conditions,
+and preprocessing methods. Nevertheless, the results demon-
+strated that the FFNNs effectively predicted BGLs and exhibited
+performance comparable to state-of-the-art approaches.
+This investigation used the LOSO-CV approach to account for
+inter-subject variability, by using each individual subject’s data
+as an independent validation set while training on the remaining
+subjects’ data. By doing so, the model can better generalize
+to new, unseen data and minimize the risk of overﬁtting. As
+a result, the proposed model offers valuable insights, showing
+promising performance and generalization capability in blood
+glucose prediction.
+As stated in Section I, the primary objective of this study
+was to assess the impact of different features, particularly those
+associated with meals, on BGL predictions using a post-hoc
+XAI. Indeed, the signiﬁcance of nutritional factors on PGR as
+reported in the literature [61] can lead to the hypothesis that
+these nutritional factors may have an impact on BGL predictions,
+although several aspects remain unclear, such as the extent to
+which these factors are subject dependent. Consequently, in the
+proposed approach, feature selection (FS) before training was
+intentionally excluded. As a matter of fact, FS would have re-
+stricted the exploration, as our focus was on using XAI to unveil
+the impact of features. To retrospectively evaluate each feature’s
+contribution and expand understanding without preconceived
+notions, SHAP method was employed.
+The study reports interpretability results in the form of feature
+importance (Fig. 2) and summary plots (Fig. 3), allowing for a
+comprehensive understanding of the model’s predictive factors.
+Figs. 2(a) and 3(a) show feature importance forPH =1 5 m i n
+after the meal. As observed, the inﬂuence of Bolus and the
+majority of meal-related features on the postprandial predicted
+BGLs was found to be negligible. However, the preprandial
+3130 IEEE JOURNAL OF BIOMEDICAL AND HEAL TH INFORMA TICS, VOL. 28, NO. 5, MA Y 2024
+Fig. 3. Best-fold summary plots of SHAP values at (a) 15 min, (b) 60 min, and (c) 120 min after mealtime for a single subject. Features are listed
+on the vertical axis in descending order of importance, with the most signiﬁcant factors at the top, while the horizontal axis illustrates the variati on
+of the Shapley values. For a single observation, the inﬂuence of a feature is visualized through a point along the relative row, whereby the color of
+the point corresponds to its feature value, and its position is determined by its positive or negative Shapley value. As the inﬂuence of the feature on
+the output strengthens, the point progressively moves away from the gray vertical line, which represents zero impact. Before the meal: Gly 30b to
+Gly 5b - glycemia history from 30 min to 5 min before the meal; Gly median - median of glycemia history from 30 min before meal to mealtime; Gly
+mean - mean of glycemia history; Gly std - standard deviation of glycemia history; Gly ptp - peak-to-peak difference of glycemia history; Gly min
+- minimum of glycemia history; Gly max - maximum of glycemia history; Gly kurt - kurtosis of glycemia history; Gly skew - skewness of glycemia
+history; Ins history - sum of microboluses delivered by HCLS within the three-hour period preceding the meal. At mealtime: Gly 0 - glycemia value;
+Bolus - manual bolus of insulin. Meal-related: GL - glycemic load; Carbo - grams of carbohydrates; GI - glycemic index; Proteins - grams of proteins;
+Lipids - grams of lipids; SAFA - grams of saturated fatty acid; MUFA - grams of mono-unsaturated fatty acids; PUFA - grams of poly-unsaturated
+fatty acid; Cholesterol - milligrams of cholesterol; Fibers - grams of ﬁbers; Energy - kcal of energy .
+Fig. 4. Best-fold correlation matrices between SHAP values corresponding to each feature pair at (a) 15 min, (b) 60 min, and (c) 120 min after
+mealtime for a single subject. The intensity of red denotes a strong positive correlation, while the intensity of blue signiﬁes a strong negative
+correlation between effects.
+ANNUZZI et al.: EXPLORING NUTRITIONAL INFLUENCE ON BLOOD GLUCOSE FORECASTING 3131
+glycemia history within the 30 min window had a signiﬁcant
+impact on the postprandial glucose response (PGR). Speciﬁcally,
+higher glycemia values at mealtime ( Gly_0) were associated
+with higher predicted BGLs, showing a high correlation be-
+tween the preceding and immediately following BGLs. This
+observation may align with physiological dynamics in real-life
+scenarios, wherein, within 15 min from the meal, the effects
+of Bolus and meal intake may not have fully manifested. This
+can be attributed to the time required for insulin and nutritional
+factors to circulate in the body and the inherent delays in glucose
+readings by the CGM device [62], [63]. As a matter of fact, clin-
+ical studies have shown that although insulin levels peak within
+40 min to 60 min after injection, the maximum insulin action is
+observed approximately 100 min after injection [63], [64].
+Figs. 2(b) and 3(b) illustrate the results obtained by using
+SHAP technique for a PH of 60 min after the meal. In this case,
+the Carbo intake of the meal, as well as GL, appear to hold
+greater signiﬁcance. Speciﬁcally, postprandial blood glucose is
+notably inﬂuenced by GL. Serving as a product of GI and
+Carbo , GL enables the simultaneous description of both the
+quality and quantity of carbohydrates in a meal. Considering
+that the impact on blood glucose is affected not only by the
+quantity but also the quality of carbohydrates consumed, the
+higher impact of GL seems appropriate, as it accounts for both
+aspects [65]. Furthermore, higher values of Carbo lead to an
+increase in the predicted BGLs, accurately capturing the impact
+of the meal on glycemic dynamics. For PH =6 0m i n, Bolus
+exhibits a greater impact on BGL prediction, aligning with the
+actual inﬂuence of insulin on glycemic levels, as it typically
+begins to take effect approximately 60 min after injection [63].
+More in detail, an increase in Bolus values at mealtime exerts
+an adverse effect on the predicted BGLs (see Fig.3(b)), aligning
+with the well-known inﬂuence of insulin, which lowers glycemia
+values. Furthermore, the ﬁndings suggest that nutritional factors,
+in general, have a more signiﬁcant impact on BGL prediction
+after 1 h from the meal. This observation can be interpreted as
+further conﬁrmation that BGL values are inﬂuenced by nutri-
+tional factors over the medium term, consistent with previous
+research [17].
+Finally, Figs. 2(c) and 3(c), show SHAP results for PH =
+120 min. As can be observed, in this instance, the importance of
+the carbohydrate intake Carbo appears to be more signiﬁcant.
+However, the nutritional factor driving better blood glucose
+prediction at 2 h becomesGL, for the observed relative increased
+predictive value of GI. The predictive power of lipids intake
+Lipids also becomes relevant, which is expected to inﬂuence
+the late postprandial blood glucose response in people with
+T1DM [18], [66].
+The obtained results contribute to advancing the transition
+from physiological knowledge to clinical practice. This rep-
+resents a critical step toward a better understanding of PGR
+determinants in individuals with T1DM and could offer valu-
+able implications for advancing AP technology and develop-
+ing decision-support tools for T1DM patients. Some aspects,
+however, still need to be addressed. First, the ML models used
+strongly depend on training data, and the availability of high-
+quality data is essential to get accurate predictions. One of the
+biggest challenges faced in this study was the limited public
+availability of real-world data, especially data that included
+detailed meal-related information beyond just carbohydrates.
+Most studies in the literature [9], [67] use synthetic data (i.e.
+UV A/Padova simulator[68]), or real public datasets (i.e. Ohio
+dataset [69], DirectNet [70]) that provide only blood sugar or
+only the amount of carbohydrates and insulin bolus as meal-
+related information. As our primary objective was to explore
+the impact of various nutritional factors on blood glucose, it was
+necessary to collect data with an experimental campaign. This is
+not an easy task in practical AP applications, since it would pose
+a heavy burden on the patients. However, it is worth noting that
+ongoing research to develop applications for automatic identi-
+ﬁcation of food composition [71], [72] could help gather infor-
+mation on nutrients. Another aspect that should be addressed
+relates the input features used for the prediction of postprandial
+glycemic levels: in fact, these have been selected based on theo-
+retical and physiological considerations [23], [61], and available
+data, but may not capture all relevant variables. Indeed, beyond
+nutritional factors, it would be of considerable interest to explore
+the inﬂuence of variables associated with physical activity and
+the psychological well-being of patients[73], [74]. In this regard,
+XAI-based features impact ﬁndings could be used to carry out
+feature selection to improve model performance by identifying
+the most inﬂuential input features [75], [76], [77].T h i r d l y ,i n
+this study, PH until 120 min after the meal was explored, and
+it seems sufﬁcient to start disentangling the different times at
+which the various nutrients exerted their inﬂuence on blood
+glucose. However, extending the postprandial period up to six
+hours would be an interesting avenue for investigation; this
+would make it more likely to capture later postprandial events
+such as hypoglycemia and hyperglycemia [61], [78].
+VII. C ONCLUSION
+This study focused on addressing the challenges of manag-
+ing PGR for individuals with T1DM through the use of DNN
+models. Despite the effectiveness of current AP technology in
+integrating basal insulin delivery and glucose monitoring, it falls
+short in managing PGR due to an incomplete understanding of
+its determinants. Consequently, this research aimed to quantify
+the inﬂuence of various input features on predicting postprandial
+BGLs at different time intervals after meals. By incorporating
+preprandial glycemic history, insulin dosage, and a range of
+nutritional factors as input variables, the models showed sat-
+isfactory performance in predicting glucose levels. Although
+these ﬁndings may not be immediately applicable due to cur-
+rent limitations, this study holds the potential to advance our
+understanding of the factors that inﬂuence postprandial glucose
+response in individuals with Type 1 Diabetes (T1DM) and the
+development of Artiﬁcial Pancreas (AP) technology.
+To enhance interpretability, the SHAP explainability method
+was utilized, revealing the signiﬁcant inﬂuence of meal-related
+factors like carbohydrates, lipids, and glycemic load on post-
+prandial glucose levels up to two hours after a meal. By bridging
+the gap in our understanding of PGR determinants, this research
+contributes to the advancement of T1DM care, offering a deeper
+comprehension of PGR determinants. It holds the potential to of-
+fer valuable insights for the advancement of AP technology and
+3132 IEEE JOURNAL OF BIOMEDICAL AND HEAL TH INFORMA TICS, VOL. 28, NO. 5, MA Y 2024
+the development of more effective and personalized approaches
+to diabetes management.
+REFERENCES
+[1] N. A. ElSayed et al., “2. classiﬁcation and diagnosis of diabetes: Standards
+of care in diabetes–2023,” Diabetes Care , vol. 46, no. Supplement_1,
+pp. S19–S40, 2023.
+[2] J. Kaur and E. R. Seaquist, “Hypoglycaemia in type 1 diabetes mellitus:
+Risks and practical prevention strategies,”Nature Rev. Endocrinol., vol. 19,
+no. 3, pp. 177–186, 2023.
+[3] M. Nwokolo and R. Hovorka, “The artiﬁcial pancreas and type 1 diabetes,”
+J. Clin. Endocrinol. Metab., vol. 108, no. 7, pp. 1614–1623, 2023.
+[4] R. Lupoli, F. Pisano, and B. Capaldo, “Postprandial glucose control in type
+1 diabetes: Importance of the gastric emptying rate,” Nutrients, vol. 11,
+no. 7, 2019, Art. no. 1559.
+[5] T. Zhu, C. Uduku, K. Li, P . Herrero, N. Oliver, and P . Georgiou, “Enhancing
+self-management in type 1 diabetes with wearables and deep learning,”npj
+Digit. Med., vol. 5, no. 1, 2022, Art. no. 78.
+[6] T. Zhu, K. Li, P . Herrero, and P . Georgiou, “Deep learning for diabetes:
+A systematic review,” IEEE J. Biomed. Health Inform. , vol. 25, no. 7,
+pp. 2744–2757, Jul. 2021.
+[7] I. Contreras and J. V ehi, “Artiﬁcial intelligence for diabetes management
+and decision support: Literature review,” J. Med. Internet Res. , vol. 20,
+no. 5, 2018, Art. no. e10775.
+[8] I. Dankwa-Mullan, M. Rivo, M. Sepulveda, Y . Park, J. Snowdon, and
+K. Rhee, “Transforming diabetes care through artiﬁcial intelligence: The
+future is here,” Popul. Health Manage., vol. 22, no. 3, pp. 229–242, 2019.
+[9] M. De Bois, M. A. E. Y acoubi, and M. Ammi, “GL YFE: Review and
+benchmark of personalized glucose predictive models in type 1 diabetes,”
+Med. Biol. Eng. Comput. , vol. 60, no. 1, pp. 1–17, 2022.
+[10] G. Annuzzi et al., “Impact of nutritional factors in blood glucose prediction
+in type 1 diabetes through machine learning,” IEEE Access , vol. 11,
+pp. 17104–17115, 2023.
+[11] R. A. Karim, I. V assányi, and I. Kósa, “After-meal blood glucose level pre-
+diction using an absorption model for neural network training,” Comput.
+Biol. Med., vol. 125, 2020, Art. no. 103956.
+[12] A. M. Antoniadi et al., “Current challenges and future opportunities
+for XAI in machine learning-based clinical decision support systems: A
+systematic review,” Appl. Sci., vol. 11, no. 11, 2021, Art. no. 5088.
+[13] T. Miller, “Explanation in artiﬁcial intelligence: Insights from the social
+sciences,” Artif. Intell., vol. 267, pp. 1–38, 2019.
+[14] D. Minh, H. X. Wang, Y . F. Li, and T. N. Nguyen, “Explainable artiﬁcial
+intelligence: A comprehensive review,” Artif. Intell. Rev., pp. 1–66, 2022.
+[15] P . P . Angelov, E. A. Soares, R. Jiang, N. I. Arnold, and P . M. Atkinson, “Ex-
+plainable artiﬁcial intelligence: An analytical review,” Wiley Interdiscipl.
+Reviews: Data Mining Knowl. Discov., vol. 11, no. 5, 2021, Art. no. e1424.
+[16] S. M. Lundberg and S.-I. Lee, “A uniﬁed approach to interpreting model
+predictions,” in Proc. Adv. Neural Inf. Process. Syst. , vol. 30, 2017,
+pp. 1–10.
+[17] C. V etrani et al., “Dietary determinants of postprandial blood glucose
+control in adults with type 1 diabetes on a hybrid closed-loop system,”
+Diabetologia, vol. 65, no. 1, pp. 79–87, 2022.
+[18] K. J. Bell, C. E. Smart, G. M. Steil, J. C. Brand-Miller, B. King, and H.
+A. Wolpert, “Impact of fat, protein, and glycemic index on postprandial
+glucose control in type 1 diabetes: Implications for intensive diabetes
+management in the continuous glucose monitoring era,” Diabetes Care,
+vol. 38, no. 6, pp. 1008–1015, 2015.
+[19] E. Papakonstantinou, C. Oikonomou, G. Nychas, and G. D. Dimitriadis,
+“Effects of diet, lifestyle, chrononutrition and alternative dietary interven-
+tions on postprandial glycemia and insulin resistance,” Nutrients, vol. 14,
+no. 4, 2022, Art. no. 823.
+[20] C. Pérez-Gandía et al., “Artiﬁcial neural network algorithm for online glu-
+cose prediction from continuous glucose monitoring,” Diabetes Technol.
+Therapeutics, vol. 12, no. 1, pp. 81–88, 2010.
+[21] J. Daniels, P . Herrero, and P . Georgiou, “A multitask learning approach to
+personalized blood glucose prediction,” IEEE J. Biomed. Health Inform. ,
+vol. 26, no. 1, pp. 436–445, Jan. 2022.
+[22] G. Annuzzi, L. Bozzetto, A. Cataldo, S. Criscuolo, and M. Pesola, “Pre-
+dicting and monitoring blood glucose through nutritional factors in type
+1 diabetes by artiﬁcial neural networks,” Acta IMEKO , vol. 12, no. 2,
+pp. 1–7, 2023.
+[23] G. Alﬁan et al., “Blood glucose prediction model for type 1 diabetes based
+on artiﬁcial neural network with time-domain features,” Biocybernetics
+Biomed. Eng., vol. 40, no. 4, pp. 1586–1599, 2020.
+[24] S. L. Cichosz, T. Kronborg, M. H. Jensen, and O. Hejlesen, “Penalty
+weighted glucose prediction models could lead to better clinically usage,”
+Comput. Biol. Med., vol. 138, 2021, Art. no. 104865.
+[25] L. Angrisani et al., “Neural network-based prediction and monitoring of
+blood glucose response to nutritional factors in type-1 diabetes,” in Proc.
+IEEE Int. Instrum. Meas. Technol. Conf. , 2022, pp. 1–6.
+[26] J. Carrillo-Moreno, C. Pérez-Gandía, R. Sendra-Arranz, G. García-Sáez,
+M. E. Hernando, and Á Gutiérrez, “Long short-term memory neu-
+ral network for glucose prediction,” Neural Comput. Appl. , vol. 33,
+pp. 4191–4203, 2021.
+[27] M. Jaloli and M. Cescon, “Long-term prediction of blood glucose levels
+in type 1 diabetes using a CNN-LSTM-based deep neural network,” J.
+Diabetes Sci. Technol., vol. 17, 2022, Art. no. 19322968221092785.
+[28] S. Mirshekarian, R. Bunescu, C. Marling, and F. Schwartz, “Using LSTMs
+to learn physiological models of blood glucose behavior,” in Proc. IEEE
+39th Annu. Int. Conf. IEEE Eng. Med. Biol. Soc. , 2017, pp. 2887–2891.
+[29] Q. Sun, M. V . Jankovic, L. Bally, and S. G. Mougiakakou, “Predicting
+blood glucose with an LSTM and bi-LSTM based deep neural network,”
+in Proc. IEEE 14th Symp. Neural Netw. Appl. , 2018, pp. 1–5.
+[30] A. Aliberti et al., “A multi-patient data-driven approach to blood glucose
+prediction,” IEEE Access, vol. 7, pp. 69311–69325, 2019.
+[31] K. Li, C. Liu, T. Zhu, P . Herrero, and P . Georgiou, “GluNet: A deep
+learning framework for accurate glucose forecasting,” IEEE J. Biomed.
+health Inform., vol. 24, no. 2, pp. 414–423, Feb. 2020.
+[32] K. Li, J. Daniels, C. Liu, P . Herrero, and P . Georgiou, “Convolutional
+recurrent neural networks for glucose prediction,” IEEE J. Biomed. health
+Inform., vol. 24, no. 2, pp. 603–613, Feb. 2020.
+[33] P . Linardatos, V . Papastefanopoulos, and S. Kotsiantis, “Explainable AI:
+A review of machine learning interpretability methods,” Entropy, vol. 23,
+no. 1, 2020, Art. no. 18.
+[34] J. Allgaier, L. Mulansky, R. L. Draelos, and R. Pryss, “How does the model
+make predictions? A systematic literature review on the explainability
+power of machine learning in healthcare,” Artif. Intell. Med. , vol. 143,
+2023, Art. no. 102616.
+[35] M. T. Ribeiro, S. Singh, and C. Guestrin, ““Why should I trust you?”
+explaining the predictions of any classiﬁer,” in Proc. 22nd ACM SIGKDD
+Int. Conf. Knowl. Discov. data mining , 2016, pp. 1135–1144.
+[36] A. Apicella, F. Isgrò, R. Prevete, A. Sorrentino, and G. Tamburrini,
+“Explaining classiﬁcation systems using sparse dictionaries,” in Proc.
+27th Eur . Symp. Artif. Neural Netw. Comput. Intell. Mach. Learn. , 2019,
+pp. 495–500.
+[37] A. Apicella, S. Giugliano, F. Isgrò, and R. Prevete, “Exploiting auto-
+encoders and segmentation methods for middle-level explanations of
+image classiﬁcation systems,” Knowl.-Based Syst. , vol. 255, 2022,
+Art. no. 109725.
+[38] D. Croce, D. Rossini, and R. Basili, “Auditing deep learning processes
+through Kernel-based explanatory models,” in Proc. 9th Conf. Empirical
+Methods Natural Lang. Process., Int. Joint Conf. Natural Lang. Pro-
+cess.2019, pp. 4037–4046.
+[39] K. Qian et al., “XNLP: A living survey for XAI research in natural language
+processing,” in Proc. 26th Int. Conf. Intell. User Interfaces-Companion ,
+2021, pp. 78–80.
+[40] A. Apicella, F. Isgrò, A. Pollastro, and R. Prevete, “Toward the applica-
+tion of XAI methods in EEG-based systems,” in Proc. Italian Workshop
+Explainable Artif. Intell., 2022, pp. 1–19.
+[41] A. Shrikumar, P . Greenside, and A. Kundaje, “Learning important features
+through propagating activation differences,” in Proc. Int. Conf. Mach.
+Learn., 2017, pp. 3145–3153.
+[42] G. Montavon, A. Binder, S. Lapuschkin, W. Samek, and K.-R. Müller,
+“Layer-wise relevance propagation: An overview,” in Explainable AI:
+Interpreting, Explaining and Visualizing Deep Learning. Berlin, Germany:
+Springer, 2019, pp. 193–209.
+[43] S. Knapiˇ c, A. Malhi, R. Saluja, and K. Främling, “Explainable artiﬁcial
+intelligence for human decision support system in the medical domain,”
+Mach. Learn. Knowl. Extraction , vol. 3, no. 3, pp. 740–770, 2021.
+[44] S. Letzgus, P . Wagner, J. Lederer, W. Samek, K.-R. Müller, and G. Mon-
+tavon, “Toward explainable artiﬁcial intelligence for regression models: A
+methodological perspective,” IEEE Signal Process. Mag. , vol. 39, no. 4,
+pp. 40–58, Jul. 2022.
+[45] C. J. Ejiyi et al., “A robust predictive diagnosis model for diabetes melli-
+tus using shapley-incorporated machine learning algorithms,” Healthcare
+Analytics, vol. 3, 2023, Art. no. 100166.
+ANNUZZI et al.: EXPLORING NUTRITIONAL INFLUENCE ON BLOOD GLUCOSE FORECASTING 3133
+[46] I. Tasin, T. U. Nabil, S. Islam, and R. Khan, “Diabetes prediction using
+machine learning and explainable AI techniques,” Healthcare Technol.
+Lett., vol. 10, no. 1/2, pp. 1–10, 2023.
+[47] C. Mosquera-Lopez, K. L. Ramsey, V . Roquemen-Echeverri, and P . G.
+Jacobs, “Modeling risk of hypoglycemia during and following physical
+activity in people with type 1 diabetes using explainable mixed-effects
+machine learning,” Comput. Biol. Med., vol. 155, 2023, Art. no. 106670.
+[48] A. Della Cioppa, I. De Falco, T. Koutny, U. Scafuri, M. Ubl, and E.
+Tarantino, “Reducing high-risk glucose forecasting errors by evolving
+interpretable models for type 1 diabetes,” Appl. Soft Comput. , vol. 134,
+2023, Art. no. 110012.
+[49] G. Cappon et al., “A personalized and interpretable deep learning based
+approach to predict blood glucose concentration in type 1 diabetes,” in
+Proc. Int. Workshop Knowl. Discov. Healthcare Data, 2020, pp. 75–79.
+[50] E. A. Pustozerov et al., “Machine learning approach for postprandial blood
+glucose prediction in gestational diabetes mellitus,” IEEE Access,v o l .8 ,
+pp. 219308–219321, 2020.
+[51] Medtronic, “MiniMed 670 G; Medtronic MiniMed, USA,” 2016. Ac-
+cessed: Jul. 20, 2023. [Online] Available: https://www.medtronicdiabetes.
+com/customer-support/minimed-670g-system-support
+[52] “Metadieta software,” 2011. Accessed: Oct. 17, 2023. [Online]. Avail-
+ablehttps://www.metadieta.it/
+[53] C. M. Bishop and N. M. Nasrabadi, Pattern Recognition and Machine
+Learning. Berlin, Germany: Springer, 2006.
+[54] A. Savitzky and M. J. Golay, “Smoothing and differentiation of data
+by simpliﬁed least squares procedures,” Anal. Chem. , vol. 36, no. 8,
+pp. 1627–1639, 1964.
+[55] Y . Goldberg, “Neural network methods for natural language processing,”
+Synth. Lectures Hum. Lang. Technol., vol. 10, no. 1, pp. 1–309, 2017.
+[56] D. P . Kingma and J. Ba, “Adam: A method for stochastic optimization,”
+2014, arXiv:1412.6980.
+[57] V . Nair and G. E. Hinton, “Rectiﬁed linear units improve restricted boltz-
+mann machines,” inProc. 27th Int. Conf. Mach. Learn., 2010, pp. 807–814.
+[58] A. Apicella, F. Isgrò, and R. Prevete, “A simple and efﬁcient architecture
+for trainable activation functions,” Neurocomputing, vol. 370, pp. 1–15,
+2019.
+[59] S. M. Pappada et al., “Neural network-based real-time prediction of
+glucose in patients with insulin-dependent diabetes,” Diabetes Technol.
+Therapeutics, vol. 13, no. 2, pp. 135–141, 2011.
+[60] C. Zecchin, A. Facchinetti, G. Sparacino, G. De Nicolao, and C. Cobelli,
+“Neural network incorporating meal information improves accuracy of
+short-time prediction of glucose concentration,” IEEE Trans. Biomed.
+Eng., vol. 59, no. 6, pp. 1550–1560, Jun. 2012.
+[61] L. Bozzetto et al., “Postprandial glucose variability in type 1 diabetes: The
+individual matters beyond the meal,” Diabetes Res. Clin. Pract., vol. 192,
+2022, Art. no. 110089.
+[62] M. S. Boyne, D. M. Silver, J. Kaplan, and C. D. Saudek, “Timing of changes
+in interstitial and venous blood glucose measured with a continuous
+subcutaneous glucose sensor,” Diabetes, vol. 52, no. 11, pp. 2790–2794,
+2003.
+[63] D. Slattery, S. Amiel, and P . Choudhary, “Optimal prandial timing of bolus
+insulin in diabetes management: A review,” Diabetic Med., vol. 35, no. 3,
+pp. 306–316, 2018.
+[64] R. Basu et al., “Effects of age and sex on postprandial glucose metabolism:
+Differences in glucose turnover, insulin secretion, insulin action, and
+hepatic insulin extraction,” Diabetes, vol. 55, no. 7, pp. 2001–2014, 2006.
+[65] L. Bozzetto et al., “Glycaemic load versus carbohydrate counting for
+insulin bolus calculation in patients with type 1 diabetes on insulin pump,”
+Acta diabetologica, vol. 52, pp. 865–871, 2015.
+[66] L. Bozzetto et al., “Extra-virgin olive oil reduces glycemic response to a
+high–glycemic index meal in patients with type 1 diabetes: A randomized
+controlled trial,” Diabetes Care, vol. 39, no. 4, pp. 518–524, 2016.
+[67] V . Felizardo, N. M. Garcia, N. Pombo, and I. Megdiche, “Data-based
+algorithms and models using diabetics real data for blood glucose and
+hypoglycaemia prediction–a systematic literature review,” Artif. Intell.
+Med., vol. 118, 2021, Art. no. 102120.
+[68] “UV A/Padova simulator,” 2014. Accessed: Oct. 11, 2023. [Online]. Avail-
+able: https://tegvirginia.com/software/t1dms-2014/
+[69] “Ohio dataset,” 2018. Accessed: Oct. 11, 2023. [Online]. Available: http:
+//smarthealth.cs.ohio.edu/OhioT1DM-dataset.htm
+[70] “DirectNet dataset,” 2007. Accessed: Oct. 11, 2023. [Online]. Available:
+https://public.jaeb.org/direcnet/stdy/167
+[71] G. Ferrara et al., “A focused review of smartphone diet-tracking apps:
+Usability, functionality, coherence with behavior change theory, and com-
+parative validity of nutrient intake and energy estimates,” JMIR mHealth
+uHealth, vol. 7, no. 5, 2019, Art. no. e9232.
+[72] S. Gioia et al., “Mobile apps for dietary and food timing assessment:
+Evaluation for use in clinical research,”JMIR F ormative Res., vol. 7, 2023,
+Art. no. e35858.
+[73] M. Sevil, M. Rashid, I. Hajizadeh, M. Park, L. Quinn, and A. Cinar, “Phys-
+ical activity and psychological stress detection and assessment of their
+effects on glucose concentration predictions in diabetes management,”
+IEEE Trans. Biomed. Eng., vol. 68, no. 7, pp. 2251–2260, Jul. 2021.
+[74] M. R. Askari et al., “Detection of meals and physical activity events from
+free-living data of people with diabetes,”J. Diabetes Sci. Technol., vol. 17,
+2022, Art. no. 19322968221102183.
+[75] H. Wang, E. Doumard, C. Soulé-Dupuy, P . Kémoun, J. Aligon, and
+P . Monsarrat, “Explanations as a new metric for feature selection: A
+systematic approach,” IEEE J. Biomed. Health Inform. , vol. 27, no. 8,
+pp. 4131–4142, Aug. 2023.
+[76] J. Zacharias, M. von Zahn, J. Chen, and O. Hinz, “Designing a feature
+selection method based on explainable artiﬁcial intelligence,” Electron.
+Markets, vol. 32, no. 4, pp. 2159–2184, 2022.
+[77] M. Vijayan, S. S. Sridhar, and D. Vijayalakshmi, “A deep learning regres-
+sion model for photonic crystal ﬁber sensor with XAI feature selection and
+analysis,”IEEE Trans. Nanobiosci., vol. 22, no. 3, pp. 590–596, Jul. 2023.
+[78] M. Parillo et al., “Effects of meals with different glycaemic index on
+postprandial blood glucose response in patients with type 1 diabetes treated
+with continuous subcutaneous insulin infusion,” Diabetic Med. , vol. 28,
+no. 2, pp. 227–229, 2011.
+Open Access provided by ‘Università degli Studi di Napoli “Federico II”’ within the CRUI CARE Agreement
