@@ -17,13 +17,6 @@ except FileNotFoundError:
     exit()
 
 # 2. Prepare Test Data
-# We act as a "new user" coming in with some meal and history data
-# Let's create a DataFrame with the same columns as training data
-# Columns: ['Gly_30b', 'Gly_25b', ..., 'GL'] (Target BG_60 excluded)
-
-# Let's create 2 scenarios:
-# Scenario A: High Carbs, Low Insulin (Expect High BG)
-# Scenario B: Low Carbs, High Insulin (Expect Low BG)
 
 feature_columns = [
     "Gly_30b", "Gly_25b", "Gly_20b", "Gly_15b", "Gly_10b", "Gly_5b", "Gly_0",
@@ -52,7 +45,6 @@ scenario_b = {
 }
 
 # Scenario C: Apple Pie (High Carb, But VERY High Insulin Dose to compensate)
-# This tests if the system catches the "Bolus" driving the prediction down despite high carbs.
 scenario_c = {
     "Gly_30b": 150, "Gly_25b": 155, "Gly_20b": 150, "Gly_15b": 145, "Gly_10b": 140, "Gly_5b": 135, "Gly_0": 130,
     "Gly_min": 130, "Gly_max": 155, "Gly_mean": 145, "Gly_std": 10, "Gly_ptp": 25, "Gly_median": 145, "Gly_skew": 0, "Gly_kurt": 0,
@@ -63,7 +55,6 @@ scenario_c = {
 
 test_df = pd.DataFrame([scenario_a, scenario_b, scenario_c])
 
-# Ensure columns are in the same order as training data (eliminates sklearn warnings)
 df_train = pd.read_csv("realistic_glucose_dataset.csv")
 X_train = df_train.drop(columns=["BG_60", "SubjectID"], errors='ignore')
 test_df = test_df[X_train.columns]
@@ -72,9 +63,7 @@ test_df = test_df[X_train.columns]
 print("\nInput Data:")
 print(test_df[["Carbo", "Bolus", "Gly_0", "GL"]])
 
-# Model is now a Pipeline (includes scaler), so we pass raw data
-# But SHAP explainer (if used later) might need special handling.
-# For prediction:
+
 print("\nPredicting BG_60...")
 predictions = model.predict(test_df)
 
@@ -95,12 +84,8 @@ for i, row in results.iterrows():
 print("\nGenerating explanations for these specific inputs...")
 import shap
 
-# We need some background data for the KernelExplainer
-# Load a small sample from the dataset (already loaded above for column reordering)
 X_background = shap.sample(X_train, 25) # Smaller sample for speed
 
-# Initialize Explainer
-# Since model is a Pipeline, we wrap its predict to avoid SHAP's property setter issue
 predict_fn = lambda x: model.predict(x)
 explainer = shap.KernelExplainer(predict_fn, X_background)
 
@@ -147,14 +132,7 @@ for i in range(len(test_df)):
         
         feature_desc = name_map.get(feature, feature)
         # Determine "high" or "low" based on value relative to mean (simplified) -> ACTUALLY SHAP handles this implication. 
-        # A positive SHAP means this feature value *increased* the result.
-        # We can just say "the [feature]" pushed it up/down.
-        # Or try to infer "high/low" from the sign of impact if we assume monotonicity? 
-        # For Carbs: high -> high output (positive SHAP). Low -> low output (negative SHAP).
-        # For Bolus: (In this model) high -> high output (positive SHAP, weirdly). 
-        
-        # Let's stick to describing the *contribution*.
-        
+
         if impact > 0:
             positive_drivers.append(feature_desc)
         else:

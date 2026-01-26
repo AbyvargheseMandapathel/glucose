@@ -22,9 +22,6 @@ groups = df["SubjectID"]
 feature_names = X.columns.tolist()
 
 # 3. Scaling
-# Scale all features (common practice to scale before CV if not leaking, 
-# strictly should be inside pipeline but for simplicity we scale globally here 
-# or we can use a Pipeline in GridSearchCV. Let's use Pipeline.)
 from sklearn.pipeline import Pipeline
 
 pipeline = Pipeline([
@@ -33,7 +30,6 @@ pipeline = Pipeline([
 ])
 
 # 4. Grid Search with LOSO-CV
-# PDF: Shallow networks (1-3 layers), L2 regularization
 param_grid = {
     'mlp__hidden_layer_sizes': [(64,), (64, 32), (64, 32, 16)], # 1, 2, 3 layers
     'mlp__alpha': [1e-4, 1e-3, 0.01], # L2 Regularization (Explicit)
@@ -61,21 +57,16 @@ print("\nBest Parameters found:")
 print(grid_search.best_params_)
 print(f"Best RMSE (CV average): {-grid_search.best_score_:.2f}")
 
-# Refit on full data is automatic with GridSearchCV (refit=True default)
-# But we usually want to verify on a hold-out or just trust the CV score.
-# Since we have full synthetic data, the CV score is our robust validation.
 
 # 6. SHAP Analysis (using best model)
 print("\nRunning SHAP analysis on best model...")
-# Extract the MLP step for shap (KernelExplainer needs the model prediction function)
-# And we need to feed scaled data to it.
 mlp_step = best_model.named_steps['mlp']
 scaler_step = best_model.named_steps['scaler']
 
 # Background for SHAP (subset of scaled data)
 X_scaled = scaler_step.transform(X)
 X_background = shap.sample(X_scaled, 50)
-X_test_sample = X_scaled[:50] # Just take first 50 for visualization
+X_test_sample = X_scaled[:50] 
 
 explainer = shap.KernelExplainer(mlp_step.predict, X_background)
 shap_values = explainer.shap_values(X_test_sample)
@@ -98,13 +89,8 @@ print("\nSHAP summary plot saved to shap_summary_plot.png")
 
 # 7. Save Best Model
 joblib.dump(best_model, "glucose_ffnn_model_public.pkl")
-# Note: Since we used a pipeline, 'glucose_ffnn_model.pkl' now contains the scaler AND the model.
-# We also save scaler separately for compatibility with existing test_model.py, 
-# BUT test_model.py expects raw model + scaler loading.
-# Modification to test_model.py will be needed if we stick to Pipeline structure.
-# For backward compatibility, let's also dump the scaler and mlp separately.
 joblib.dump(scaler_step, "minmax_scaler_public.pkl")
-joblib.dump(mlp_step, "glucose_mlp_only_public.pkl") # Helper if needed
+joblib.dump(mlp_step, "glucose_mlp_only_public.pkl") 
 
 # Overwrite the pipeline as the main model
 joblib.dump(best_model, "glucose_ffnn_model_public.pkl")
