@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glucose Prediction - AI-Powered Blood Sugar Forecasting</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="title">
+                    <span class="icon">🩺</span>
+                    Glucose Prediction
+                </h1>
+                <p class="subtitle">AI-powered blood glucose forecasting for Type 1 Diabetes</p>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Input Form -->
+            <div class="card input-card">
+                <h2 class="card-title">Enter Your Information</h2>
+                
+                <form id="predictionForm">
+                    <!-- Food Description -->
+                    <div class="form-section">
+                        <label for="foodDescription" class="form-label">
+                            <span class="label-icon">🍽️</span>
+                            What did you eat?
+                        </label>
+                        <textarea 
+                            id="foodDescription" 
+                            name="foodDescription" 
+                            rows="3" 
+                            class="form-input"
+                            placeholder="e.g., 2 slices of pepperoni pizza with a side salad"
+                            required
+                        ></textarea>
+                        <small class="form-hint">Describe your meal in natural language</small>
+                    </div>
+
+                    <!-- Current Glucose -->
+                    <div class="form-section">
+                        <label for="currentGlucose" class="form-label">
+                            <span class="label-icon">📊</span>
+                            Current Blood Glucose (mg/dL)
+                        </label>
+                        <input 
+                            type="number" 
+                            id="currentGlucose" 
+                            name="currentGlucose" 
+                            class="form-input"
+                            placeholder="115"
+                            min="40"
+                            max="400"
+                            step="1"
+                            required
+                        >
+                    </div>
+
+                    <!-- Glucose History -->
+                    <div class="form-section">
+                        <label class="form-label">
+                            <span class="label-icon">📈</span>
+                            Glucose History (last 30 minutes, 5-min intervals)
+                        </label>
+                        <div class="glucose-history-grid">
+                            <div class="history-input">
+                                <label for="gly30" class="history-label">30 min ago</label>
+                                <input type="number" id="gly30" class="form-input small" placeholder="100" min="40" max="400" required>
+                            </div>
+                            <div class="history-input">
+                                <label for="gly25" class="history-label">25 min ago</label>
+                                <input type="number" id="gly25" class="form-input small" placeholder="102" min="40" max="400" required>
+                            </div>
+                            <div class="history-input">
+                                <label for="gly20" class="history-label">20 min ago</label>
+                                <input type="number" id="gly20" class="form-input small" placeholder="105" min="40" max="400" required>
+                            </div>
+                            <div class="history-input">
+                                <label for="gly15" class="history-label">15 min ago</label>
+                                <input type="number" id="gly15" class="form-input small" placeholder="108" min="40" max="400" required>
+                            </div>
+                            <div class="history-input">
+                                <label for="gly10" class="history-label">10 min ago</label>
+                                <input type="number" id="gly10" class="form-input small" placeholder="110" min="40" max="400" required>
+                            </div>
+                            <div class="history-input">
+                                <label for="gly5" class="history-label">5 min ago</label>
+                                <input type="number" id="gly5" class="form-input small" placeholder="112" min="40" max="400" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Insulin Information -->
+                    <div class="form-row">
+                        <div class="form-section">
+                            <label for="bolusInsulin" class="form-label">
+                                <span class="label-icon">💉</span>
+                                Bolus Insulin (units)
+                            </label>
+                            <input 
+                                type="number" 
+                                id="bolusInsulin" 
+                                name="bolusInsulin" 
+                                class="form-input"
+                                placeholder="2.0"
+                                min="0"
+                                max="50"
+                                step="0.1"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-section">
+                            <label for="activeInsulin" class="form-label">
+                                <span class="label-icon">⏱️</span>
+                                Active Insulin (units)
+                            </label>
+                            <input 
+                                type="number" 
+                                id="activeInsulin" 
+                                name="activeInsulin" 
+                                class="form-input"
+                                placeholder="0.5"
+                                min="0"
+                                max="50"
+                                step="0.1"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="btn-primary" id="submitBtn">
+                        <span class="btn-text">Predict Glucose Level</span>
+                        <span class="btn-icon">→</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Results Section -->
+            <div class="card results-card" id="resultsCard" style="display: none;">
+                <h2 class="card-title">Prediction Results</h2>
+                
+                <!-- Prediction Display -->
+                <div class="prediction-display">
+                    <div class="prediction-value-container">
+                        <div class="prediction-label">Predicted Glucose in 60 minutes</div>
+                        <div class="prediction-value" id="predictionValue">--</div>
+                        <div class="prediction-unit">mg/dL</div>
+                    </div>
+                    <div class="risk-badge" id="riskBadge">--</div>
+                </div>
+
+                <!-- Narrative Explanation -->
+                <div class="narrative-section">
+                    <h3 class="section-title">
+                        <span class="section-icon">💡</span>
+                        Explanation
+                    </h3>
+                    <p class="narrative-text" id="narrativeText">--</p>
+                </div>
+
+                <!-- Top Drivers -->
+                <div class="drivers-section">
+                    <h3 class="section-title">
+                        <span class="section-icon">📊</span>
+                        Top Contributing Factors
+                    </h3>
+                    <div id="driversContainer"></div>
+                </div>
+
+                <!-- Nutritional Information -->
+                <div class="nutrition-section">
+                    <h3 class="section-title">
+                        <span class="section-icon">🥗</span>
+                        Nutritional Breakdown
+                    </h3>
+                    <div class="nutrition-grid" id="nutritionGrid"></div>
+                </div>
+            </div>
+
+            <!-- Loading Overlay -->
+            <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+                <div class="loading-spinner"></div>
+                <p class="loading-text">Analyzing your meal and predicting glucose levels...</p>
+            </div>
+
+            <!-- Error Message -->
+            <div class="error-message" id="errorMessage" style="display: none;">
+                <span class="error-icon">⚠️</span>
+                <span class="error-text" id="errorText"></span>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>⚕️ This tool is for educational purposes only. Always consult with your healthcare provider.</p>
+        </footer>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

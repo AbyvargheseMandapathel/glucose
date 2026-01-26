@@ -1,0 +1,137 @@
+{
+    "scenarios": [
+        {
+            "name": "Scenario 1: Pizza (High Carb)",
+            "description": "Testing high carbohydrate meal with moderate insulin",
+            "data": {
+                "food_description": "2 slices of pepperoni pizza with extra cheese",
+                "current_glucose": 115,
+                "glucose_history": [
+                    100,
+                    102,
+                    105,
+                    108,
+                    110,
+                    112
+                ],
+                "bolus_insulin": 2.0,
+                "active_insulin": 0.5
+            },
+            "expected": "High glucose prediction due to high carbs"
+        },
+        {
+            "name": "Scenario 2: Salad (Low Carb)",
+            "description": "Testing low carbohydrate meal",
+            "data": {
+                "food_description": "grilled chicken salad with olive oil dressing",
+                "current_glucose": 120,
+                "glucose_history": [
+                    118,
+                    116,
+                    114,
+                    112,
+                    110,
+                    108
+                ],
+                "bolus_insulin": 1.0,
+                "active_insulin": 1.5
+            },
+            "expected": "Normal or slightly lower glucose due to low carbs and insulin"
+        },
+        {
+            "name": "Scenario 3: Breakfast (Moderate Carb)",
+            "description": "Testing typical breakfast meal",
+            "data": {
+                "food_description": "oatmeal with blueberries, almonds, and honey",
+                "current_glucose": 95,
+                "glucose_history": [
+                    90,
+                    91,
+                    92,
+                    93,
+                    94,
+                    95
+                ],
+                "bolus_insulin": 1.5,
+                "active_insulin": 0.0
+            },
+            "expected": "Moderate glucose increase"
+        },
+        {
+            "name": "Scenario 4: Fast Food (Very High Carb)",
+            "description": "Testing high carb, high fat meal",
+            "data": {
+                "food_description": "cheeseburger with french fries and a milkshake",
+                "current_glucose": 110,
+                "glucose_history": [
+                    105,
+                    106,
+                    107,
+                    108,
+                    109,
+                    110
+                ],
+                "bolus_insulin": 3.5,
+                "active_insulin": 0.0
+            },
+            "expected": "High glucose despite insulin due to very high carbs and fat"
+        },
+        {
+            "name": "Scenario 5: Snack (Low Impact)",
+            "description": "Testing small snack",
+            "data": {
+                "food_description": "one medium apple",
+                "current_glucose": 100,
+                "glucose_history": [
+                    98,
+                    98,
+                    99,
+                    99,
+                    100,
+                    100
+                ],
+                "bolus_insulin": 0.5,
+                "active_insulin": 0.5
+            },
+            "expected": "Minimal glucose change"
+        },
+        {
+            "name": "Scenario 6: High Insulin Correction",
+            "description": "Testing high insulin dose with moderate carbs",
+            "data": {
+                "food_description": "whole wheat pasta with tomato sauce",
+                "current_glucose": 150,
+                "glucose_history": [
+                    155,
+                    154,
+                    153,
+                    152,
+                    151,
+                    150
+                ],
+                "bolus_insulin": 6.0,
+                "active_insulin": 2.0
+            },
+            "expected": "Lower glucose due to high insulin dose"
+        }
+    ],
+    "curl_examples": {
+        "windows_cmd": "curl -X POST http://localhost:8000/api/predict -H \"Content-Type: application/json\" -d \"{\\\"food_description\\\":\\\"2 slices of pizza\\\",\\\"current_glucose\\\":115,\\\"glucose_history\\\":[100,102,105,108,110,112],\\\"bolus_insulin\\\":2.0,\\\"active_insulin\\\":0.5}\"",
+        "windows_powershell": "Invoke-RestMethod -Uri 'http://localhost:8000/api/predict' -Method Post -ContentType 'application/json' -Body '{\"food_description\":\"2 slices of pizza\",\"current_glucose\":115,\"glucose_history\":[100,102,105,108,110,112],\"bolus_insulin\":2.0,\"active_insulin\":0.5}'",
+        "linux_mac": "curl -X POST http://localhost:8000/api/predict -H 'Content-Type: application/json' -d '{\"food_description\":\"2 slices of pizza\",\"current_glucose\":115,\"glucose_history\":[100,102,105,108,110,112],\"bolus_insulin\":2.0,\"active_insulin\":0.5}'"
+    },
+    "web_interface_test_data": {
+        "food_description": "2 slices of pepperoni pizza",
+        "current_glucose": "115",
+        "glucose_history": {
+            "30_min_ago": "100",
+            "25_min_ago": "102",
+            "20_min_ago": "105",
+            "15_min_ago": "108",
+            "10_min_ago": "110",
+            "5_min_ago": "112"
+        },
+        "bolus_insulin": "2.0",
+        "active_insulin": "0.5"
+    }
+}
