@@ -35,9 +35,7 @@ def make_features(gly_0, gly_history, bolus, active_ins, carbs, protein, fat, fi
         "GI": gi, "GL": gl, "Day": day, "Hour": hour,
     }
 
-# =============================================================================
-# TEST SCENARIOS
-# =============================================================================
+
 test_cases = [
     {
         "name": "1. Masala Dosa + Chutney (high carb, low insulin)",
@@ -111,9 +109,7 @@ test_cases = [
     },
 ]
 
-# =============================================================================
-# RUN TESTS
-# =============================================================================
+
 print("=" * 80)
 print("GLUCOSE PREDICTION MODEL - TEST RESULTS")
 print("=" * 80)
