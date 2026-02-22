@@ -8,7 +8,6 @@ import shap
 import joblib
 import matplotlib.pyplot as plt
 
-from scipy.signal import savgol_filter
 import os
 
 # 1. Load Data
@@ -16,34 +15,12 @@ print("Loading dataset...")
 # Construct absolute path to dataset to ensure it works from any directory
 script_dir = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.dirname(script_dir)
-dataset_path = os.path.join(project_root, "data", "datasets", "realistic_glucose_dataset_2.csv")
+dataset_path = os.path.join(project_root, "data", "datasets", "glucose_dataset_10k.csv")
 
 if not os.path.exists(dataset_path):
-    dataset_path = "data/datasets/realistic_glucose_dataset_2.csv"
+    dataset_path = "data/datasets/glucose_dataset_10k.csv"
 
 df = pd.read_csv(dataset_path)
-
-# 1.1 Apply Savitzky-Golay Filtering (Extra Feature for Project)
-print("Applying Savitzky-Golay filtering to glucose history...")
-glucose_cols = ['Gly_30b', 'Gly_25b', 'Gly_20b', 'Gly_15b', 'Gly_10b', 'Gly_5b', 'Gly_0']
-
-# Create a demo plot for the report before overwriting data
-sample_idx = 0
-original_sample = df.iloc[sample_idx][glucose_cols].values
-smoothed_sample = savgol_filter(original_sample, window_length=7, polyorder=2)
-
-plt.figure(figsize=(10, 6))
-plt.plot(original_sample, label='Original Glucose Data', marker='o', linestyle='--')
-plt.plot(smoothed_sample, label='Smoothed (Savitzky-Golay)', linewidth=2)
-plt.title("Effect of Savitzky-Golay Filtering on Glucose Trends")
-plt.xlabel("Time Points (30 mins before meal)")
-plt.ylabel("Glucose (mg/dL)")
-plt.legend()
-plt.savefig("smoothing_comparison.png")
-print("Saved smoothing visualization to 'smoothing_comparison.png'")
-
-# Apply filter to all rows
-df[glucose_cols] = savgol_filter(df[glucose_cols], window_length=7, polyorder=2, axis=1)
 
 
 # 2. Features & Target
