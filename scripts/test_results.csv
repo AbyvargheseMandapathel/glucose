@@ -1,0 +1,11 @@
+Scenario,Current_BG,Carbs_g,GI,Insulin_U,Predicted,Expected_Low,Expected_High,Status
+"Masala Dosa + Chutney (high carb, low insulin)",145,60,65,1.0,204.5,170,250,PASS
+"Grilled Chicken Salad (low carb, no insulin needed)",100,10,30,0.0,102.7,85,120,PASS
+"White Rice + Juice (very high GI, moderate insulin)",120,70,80,5.0,107.2,130,200,FAIL
+Fasting / No meal,90,0,0,0.0,84.7,70,100,PASS
+Large Insulin Dose + Small Meal (hypo risk),100,20,50,11.0,37.7,40,80,FAIL
+High starting glucose + High carbs + No insulin,200,80,75,0.0,334.1,250,400,PASS
+Well-managed meal (proper insulin coverage),110,50,55,6.0,45.0,90,140,FAIL
+Biryani (high carb + high fat),130,75,60,2.0,168.8,160,250,PASS
+"Idli + Sambar (moderate GI, moderate carbs)",105,40,55,3.5,62.3,90,140,FAIL
+Sugary Drink Only (pure sugar spike),100,50,90,0.0,184.8,160,250,PASS

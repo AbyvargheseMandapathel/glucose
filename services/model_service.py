@@ -51,6 +51,16 @@ class ModelService:
             # Try to load from the dataset
             df = pd.read_csv(settings.BASE_DIR / "data" / "datasets" / "realistic_glucose_dataset.csv")
             X = df.drop(columns=["BG_60", "SubjectID"], errors='ignore')
+            
+            # Ensure dataset has the same 30 features as required by the scaler ("Day" and "Hour" might be missing)
+            if 'Day' not in X.columns:
+                X['Day'] = 2
+            if 'Hour' not in X.columns:
+                X['Hour'] = 12
+            
+            # Reorder correctly
+            X = X[self.get_feature_names()]
+            
             # Sample 50 rows for SHAP background
             self._background_data = shap.sample(X, min(50, len(X)))
             print(f"Loaded {len(self._background_data)} samples for SHAP background")
@@ -62,7 +72,7 @@ class ModelService:
         """Get the expected feature names in order"""
         return [
             "Gly_30b", "Gly_25b", "Gly_20b", "Gly_15b", "Gly_10b", "Gly_5b", "Gly_0",
-            "Gly_min", "Gly_max", "Gly_mean", "Gly_std", "Gly_ptp", "Gly_median", "Gly_skew", "Gly_kurt",
+            "Gly_min", "Gly_max", "Gly_mean", "Gly_std", "Gly_ptp", "Gly_median",
             "Bolus", "Ins_history",
             "Energy", "Carbo", "Proteins", "Lipids", "MUFA", "PUFA", "SAFA", "Cholesterol", "Fibers",
             "GI", "GL", "Day", "Hour"
@@ -114,8 +124,6 @@ class ModelService:
             "Gly_std": float(np.std(gly_array)),
             "Gly_ptp": float(np.ptp(gly_array)),  # peak-to-peak (max - min)
             "Gly_median": float(np.median(gly_array)),
-            "Gly_skew": 0.0,  # Simplified - would need scipy.stats.skew for real calculation
-            "Gly_kurt": 0.0,  # Simplified - would need scipy.stats.kurtosis
             
             # Insulin
             "Bolus": bolus_insulin,

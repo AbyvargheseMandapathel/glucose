@@ -1,164 +1,165 @@
+"""
+Test data and script to validate the glucose prediction model.
+Tests various meal scenarios and checks if predictions are physiologically realistic.
+"""
+import joblib
 import pandas as pd
 import numpy as np
-import joblib
-import warnings
+import os
 
-# Suppress sklearn's feature name warnings (harmless in this context)
-warnings.filterwarnings('ignore', message='.*MinMaxScaler was fitted with feature names.*')
+# Load model
+script_dir = os.path.dirname(os.path.abspath(__file__))
+project_root = os.path.dirname(script_dir)
+model = joblib.load(os.path.join(project_root, "models", "trained", "glucose_ffnn_model_public.pkl"))
 
-# 1. Load Model and Scaler
-print("Loading model and scaler...")
-try:
-    model = joblib.load("glucose_ffnn_model.pkl")
-    scaler = joblib.load("minmax_scaler.pkl")
-    print("Model loaded successfully.")
-except FileNotFoundError:
-    print("Error: Model or scaler file not found. Please run train_model.py first.")
-    exit()
+def make_features(gly_0, gly_history, bolus, active_ins, carbs, protein, fat, fiber, gi, cholesterol=10, day=2, hour=12):
+    """Helper to build a feature row."""
+    gly_array = np.array(gly_history + [gly_0])
+    gl = (gi * carbs) / 100
+    energy = carbs * 4 + protein * 4 + fat * 9
+    mufa = fat * 0.4
+    pufa = fat * 0.2
+    safa = fat * 0.4
 
-# 2. Prepare Test Data
-
-feature_columns = [
-    "Gly_30b", "Gly_25b", "Gly_20b", "Gly_15b", "Gly_10b", "Gly_5b", "Gly_0",
-    "Gly_min", "Gly_max", "Gly_mean", "Gly_std", "Gly_ptp", "Gly_median", "Gly_skew", "Gly_kurt",
-    "Bolus", "Ins_history",
-    "Energy", "Carbo", "Proteins", "Lipids", "MUFA", "PUFA", "SAFA", "Cholesterol", "Fibers",
-    "GI", "GL"
-]
-
-# Scenario A: Pizza Party (High Carb, conservative bolus)
-scenario_a = {
-    "Gly_30b": 100, "Gly_25b": 102, "Gly_20b": 105, "Gly_15b": 108, "Gly_10b": 110, "Gly_5b": 112, "Gly_0": 115,
-    "Gly_min": 100, "Gly_max": 115, "Gly_mean": 107, "Gly_std": 5, "Gly_ptp": 15, "Gly_median": 108, "Gly_skew": 0, "Gly_kurt": 0,
-    "Bolus": 2.0, "Ins_history": 0.5,
-    "Energy": 600, "Carbo": 80, "Proteins": 25, "Lipids": 25, "MUFA": 10, "PUFA": 5, "SAFA": 8, "Cholesterol": 40, "Fibers": 4,
-    "GI": 60, "GL": 48
-}
-
-# Scenario B: Salad (Low Carb, standard bolus)
-scenario_b = {
-    "Gly_30b": 120, "Gly_25b": 118, "Gly_20b": 116, "Gly_15b": 114, "Gly_10b": 112, "Gly_5b": 110, "Gly_0": 108,
-    "Gly_min": 108, "Gly_max": 120, "Gly_mean": 114, "Gly_std": 4, "Gly_ptp": 12, "Gly_median": 114, "Gly_skew": 0, "Gly_kurt": 0,
-    "Bolus": 1.5, "Ins_history": 1.0,
-    "Energy": 300, "Carbo": 15, "Proteins": 20, "Lipids": 10, "MUFA": 5, "PUFA": 3, "SAFA": 1, "Cholesterol": 10, "Fibers": 8,
-    "GI": 40, "GL": 6
-}
-
-# Scenario C: Apple Pie (High Carb, But VERY High Insulin Dose to compensate)
-scenario_c = {
-    "Gly_30b": 150, "Gly_25b": 155, "Gly_20b": 150, "Gly_15b": 145, "Gly_10b": 140, "Gly_5b": 135, "Gly_0": 130,
-    "Gly_min": 130, "Gly_max": 155, "Gly_mean": 145, "Gly_std": 10, "Gly_ptp": 25, "Gly_median": 145, "Gly_skew": 0, "Gly_kurt": 0,
-    "Bolus": 8.0, "Ins_history": 2.0, # Massive insulin
-    "Energy": 500, "Carbo": 70, "Proteins": 5, "Lipids": 20, "MUFA": 5, "PUFA": 2, "SAFA": 5, "Cholesterol": 10, "Fibers": 3,
-    "GI": 60, "GL": 42
-}
-
-test_df = pd.DataFrame([scenario_a, scenario_b, scenario_c])
-
-df_train = pd.read_csv("realistic_glucose_dataset.csv")
-X_train = df_train.drop(columns=["BG_60", "SubjectID"], errors='ignore')
-test_df = test_df[X_train.columns]
-
-# 3. Preprocess
-print("\nInput Data:")
-print(test_df[["Carbo", "Bolus", "Gly_0", "GL"]])
-
-
-print("\nPredicting BG_60...")
-predictions = model.predict(test_df)
-
-# 5. Show Results
-results = test_df.copy()
-results["Predicted_BG_60"] = predictions
-
-print("\nResults:")
-for i, row in results.iterrows():
-    print(f"Scenario {i+1}:")
-    print(f"  Meal Carbs: {row['Carbo']}g")
-    print(f"  Bolus: {row['Bolus']}U")
-    print(f"  Starting BG: {row['Gly_0']} mg/dL")
-    print(f"  Predicted BG at 60min: {row['Predicted_BG_60']:.2f} mg/dL")
-    print("-" * 30)
-
-# 6. Local Explanation (SHAP)
-print("\nGenerating explanations for these specific inputs...")
-import shap
-
-X_background = shap.sample(X_train, 25) # Smaller sample for speed
-
-predict_fn = lambda x: model.predict(x)
-explainer = shap.KernelExplainer(predict_fn, X_background)
-
-# Explain the test instances
-shap_values_test = explainer.shap_values(test_df)
-
-print("\nExplanation (Top 3 Drivers):")
-feature_names = X_train.columns.tolist()
-
-for i in range(len(test_df)):
-    print(f"\nScenario {i+1}: Output {predictions[i]:.2f}")
-    # Get shap values for this instance
-    vals = shap_values_test[i]
-    # Sort by absolute impact
-    indices = np.argsort(np.abs(vals))[::-1]
-    
-    print(f"\nScenario {i+1}: Output {predictions[i]:.2f} mg/dL")
-    # Get shap values for this instance
-    vals = shap_values_test[i]
-    # Sort by absolute impact
-    indices = np.argsort(np.abs(vals))[::-1]
-    
-    top_drivers = []
-    
-    # Feature name map for natural language
-    name_map = {
-        "Carbo": "carbohydrate intake",
-        "Bolus": "insulin dosing",
-        "Gly_0": "starting glucose",
-        "Gly_30b": "recent glycemic trend",
-        "Fibers": "fiber content",
-        "Lipids": "fat intake",
-        "Ins_history": "active insulin",
-        "GL": "glycemic load"
+    return {
+        "Gly_30b": gly_history[0], "Gly_25b": gly_history[1], "Gly_20b": gly_history[2],
+        "Gly_15b": gly_history[3], "Gly_10b": gly_history[4], "Gly_5b": gly_history[5],
+        "Gly_0": gly_0,
+        "Gly_min": float(np.min(gly_array)), "Gly_max": float(np.max(gly_array)),
+        "Gly_mean": float(np.mean(gly_array)), "Gly_std": float(np.std(gly_array)),
+        "Gly_ptp": float(np.ptp(gly_array)), "Gly_median": float(np.median(gly_array)),
+        "Bolus": bolus, "Ins_history": active_ins,
+        "Energy": energy, "Carbo": carbs, "Proteins": protein, "Lipids": fat,
+        "MUFA": mufa, "PUFA": pufa, "SAFA": safa,
+        "Cholesterol": cholesterol, "Fibers": fiber,
+        "GI": gi, "GL": gl, "Day": day, "Hour": hour,
     }
 
-    positive_drivers = []
-    negative_drivers = []
+# =============================================================================
+# TEST SCENARIOS
+# =============================================================================
+test_cases = [
+    {
+        "name": "1. Masala Dosa + Chutney (high carb, low insulin)",
+        "params": dict(gly_0=145, gly_history=[120, 130, 135, 140, 143, 145],
+                       bolus=1, active_ins=0, carbs=60, protein=6, fat=18, fiber=6, gi=65),
+        "expected_range": (170, 250),
+        "reason": "High carbs + high GI + minimal insulin → significant spike"
+    },
+    {
+        "name": "2. Grilled Chicken Salad (low carb, no insulin needed)",
+        "params": dict(gly_0=100, gly_history=[98, 99, 100, 100, 100, 100],
+                       bolus=0, active_ins=0, carbs=10, protein=30, fat=8, fiber=5, gi=30),
+        "expected_range": (85, 120),
+        "reason": "Very low carbs + low GI → glucose stays stable or drops slightly"
+    },
+    {
+        "name": "3. White Rice + Juice (very high GI, moderate insulin)",
+        "params": dict(gly_0=120, gly_history=[110, 112, 114, 116, 118, 120],
+                       bolus=4, active_ins=1, carbs=70, protein=5, fat=2, fiber=1, gi=80),
+        "expected_range": (130, 200),
+        "reason": "High carbs + high GI, but moderate bolus insulin may partially offset"
+    },
+    {
+        "name": "4. Fasting / No meal",
+        "params": dict(gly_0=90, gly_history=[95, 93, 92, 91, 90, 90],
+                       bolus=0, active_ins=0, carbs=0, protein=0, fat=0, fiber=0, gi=0),
+        "expected_range": (70, 100),
+        "reason": "No food → glucose should stay low or drift down slightly"
+    },
+    {
+        "name": "5. Large Insulin Dose + Small Meal (hypo risk)",
+        "params": dict(gly_0=100, gly_history=[105, 104, 103, 102, 101, 100],
+                       bolus=8, active_ins=3, carbs=20, protein=10, fat=5, fiber=2, gi=50),
+        "expected_range": (40, 80),
+        "reason": "Heavy insulin with small meal → glucose should drop (hypo risk)"
+    },
+    {
+        "name": "6. High starting glucose + High carbs + No insulin",
+        "params": dict(gly_0=200, gly_history=[180, 185, 190, 195, 198, 200],
+                       bolus=0, active_ins=0, carbs=80, protein=5, fat=5, fiber=2, gi=75),
+        "expected_range": (250, 400),
+        "reason": "Already high + lots of carbs + no insulin → dangerous spike"
+    },
+    {
+        "name": "7. Well-managed meal (proper insulin coverage)",
+        "params": dict(gly_0=110, gly_history=[108, 109, 109, 110, 110, 110],
+                       bolus=5, active_ins=1, carbs=50, protein=15, fat=10, fiber=4, gi=55),
+        "expected_range": (90, 140),
+        "reason": "Moderate carbs with adequate insulin → should stay near normal"
+    },
+    {
+        "name": "8. Biryani (high carb + high fat)",
+        "params": dict(gly_0=130, gly_history=[120, 122, 125, 127, 128, 130],
+                       bolus=2, active_ins=0, carbs=75, protein=20, fat=25, fiber=3, gi=60),
+        "expected_range": (160, 250),
+        "reason": "High carbs + moderate GI + low insulin → significant rise"
+    },
+    {
+        "name": "9. Idli + Sambar (moderate GI, moderate carbs)",
+        "params": dict(gly_0=105, gly_history=[100, 101, 102, 103, 104, 105],
+                       bolus=3, active_ins=0.5, carbs=40, protein=10, fat=5, fiber=4, gi=55),
+        "expected_range": (90, 140),
+        "reason": "Moderate meal with reasonable insulin → should remain controlled"
+    },
+    {
+        "name": "10. Sugary Drink Only (pure sugar spike)",
+        "params": dict(gly_0=100, gly_history=[95, 96, 97, 98, 99, 100],
+                       bolus=0, active_ins=0, carbs=50, protein=0, fat=0, fiber=0, gi=90),
+        "expected_range": (160, 250),
+        "reason": "Pure sugar, no insulin, no fiber/fat to slow it → sharp spike"
+    },
+]
 
-    for j in range(3): # Top 3
-        idx = indices[j]
-        feature = feature_names[idx]
-        impact = vals[idx]
-        
-        feature_desc = name_map.get(feature, feature)
-        # Determine "high" or "low" based on value relative to mean (simplified) -> ACTUALLY SHAP handles this implication. 
+# =============================================================================
+# RUN TESTS
+# =============================================================================
+print("=" * 80)
+print("GLUCOSE PREDICTION MODEL - TEST RESULTS")
+print("=" * 80)
 
-        if impact > 0:
-            positive_drivers.append(feature_desc)
-        else:
-            negative_drivers.append(feature_desc)
+results = []
+passed = 0
+failed = 0
 
-        direction = "INCREASED" if impact > 0 else "DECREASED"
-        print(f"  - {feature} (= {test_df.iloc[i][feature]}): {direction} prediction by {abs(impact):.2f}")
-
-    # Narrative Generation
-    narrative = f"In Scenario {i+1}, "
+for tc in test_cases:
+    features = make_features(**tc["params"])
+    df = pd.DataFrame([features])
+    prediction = model.predict(df)[0]
     
-    if predictions[i] > 110: # Assuming 110 is a baseline/average
-        if positive_drivers:
-            narrative += f"{', '.join(positive_drivers)} dominate, resulting in a predicted rise."
-        else:
-            narrative += "factors combine to result in a predicted rise."
+    low, high = tc["expected_range"]
+    status = "✅ PASS" if low <= prediction <= high else "❌ FAIL"
+    if low <= prediction <= high:
+        passed += 1
     else:
-        if negative_drivers:
-            narrative += f"{', '.join(negative_drivers)} contributed to a lower projection,"
-            if positive_drivers:
-                 narrative += f" despite the influence of {', '.join(positive_drivers)}."
-            else:
-                 narrative += " leading to a predicted drop."
-        else:
-            narrative += "factors combine to result in a stable or lower prediction."
+        failed += 1
+    
+    print(f"\n{tc['name']}")
+    print(f"  Current BG: {tc['params']['gly_0']} mg/dL | Carbs: {tc['params']['carbs']}g | "
+          f"GI: {tc['params']['gi']} | Bolus: {tc['params']['bolus']}U | Active: {tc['params']['active_ins']}U")
+    print(f"  Predicted:  {prediction:.1f} mg/dL")
+    print(f"  Expected:   {low}-{high} mg/dL")
+    print(f"  Status:     {status}")
+    print(f"  Reason:     {tc['reason']}")
+    
+    results.append({
+        "Scenario": tc["name"].split(". ", 1)[1],
+        "Current_BG": tc["params"]["gly_0"],
+        "Carbs_g": tc["params"]["carbs"],
+        "GI": tc["params"]["gi"],
+        "Insulin_U": tc["params"]["bolus"] + tc["params"]["active_ins"],
+        "Predicted": round(prediction, 1),
+        "Expected_Low": low,
+        "Expected_High": high,
+        "Status": "PASS" if low <= prediction <= high else "FAIL"
+    })
 
-    print(f"\nNarrative: \"{narrative}\"")
+print(f"\n{'=' * 80}")
+print(f"SUMMARY: {passed}/{len(test_cases)} tests passed, {failed} failed")
+print(f"{'=' * 80}")
 
-print("\nTest with explanations completed.")
+# Save results as CSV
+results_df = pd.DataFrame(results)
+output_path = os.path.join(script_dir, "test_results.csv")
+results_df.to_csv(output_path, index=False)
+print(f"\nResults saved to: {output_path}")

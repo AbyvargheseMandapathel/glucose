@@ -27,41 +27,24 @@ class GeminiService:
         """
         prompt = self._create_nutrition_prompt(food_description)
         
-        try:
-            nutrition_data = await self._call_gemini_api(prompt)
-            return nutrition_data
-        except Exception as e:
-            print(f"Error calling Gemini API: {e}")
-            # Return default values if API fails
-            return self._get_default_nutrition()
+        # Retry up to 3 times
+        for attempt in range(3):
+            try:
+                nutrition_data = await self._call_gemini_api(prompt)
+                return nutrition_data
+            except Exception as e:
+                print(f"Gemini API attempt {attempt + 1} failed: {e}")
+                if attempt == 2:
+                    print("All Gemini API attempts failed, using defaults")
+                    return self._get_default_nutrition()
     
     def _create_nutrition_prompt(self, food_description: str) -> str:
         """Create a structured prompt for Gemini API"""
-        return f"""Analyze the following food/meal and provide detailed nutritional information.
+        return f"""Analyze this food and estimate its nutrition per serving.
+Food: {food_description}
 
-Food Description: {food_description}
-
-Please provide the nutritional information in the following JSON format (use realistic estimates based on typical serving sizes):
-
-{{
-  "energy": <total calories in kcal>,
-  "carbs": <carbohydrates in grams>,
-  "protein": <protein in grams>,
-  "fat": <total fat in grams>,
-  "mufa": <monounsaturated fatty acids in grams>,
-  "pufa": <polyunsaturated fatty acids in grams>,
-  "safa": <saturated fatty acids in grams>,
-  "cholesterol": <cholesterol in mg>,
-  "fiber": <dietary fiber in grams>,
-  "gi": <glycemic index, value between 0-100>
-}}
-
-Important:
-- Provide realistic estimates based on standard serving sizes
-- Ensure MUFA + PUFA + SAFA approximately equals total fat
-- GI should be between 0-100 (low GI: <55, medium: 55-70, high: >70)
-- Return ONLY the JSON object, no additional text or explanation
-"""
+Return JSON with these numeric fields:
+{{"energy":0,"carbs":0,"protein":0,"fat":0,"mufa":0,"pufa":0,"safa":0,"cholesterol":0,"fiber":0,"gi":0}}"""
     
     async def _call_gemini_api(self, prompt: str) -> Dict[str, float]:
         """
@@ -73,10 +56,8 @@ Important:
         Returns:
             Parsed nutritional data
         """
-        headers = {
-            "x-goog-api-key": self.api_key,
-            "Content-Type": "application/json"
-        }
+        # Use API key as query parameter (standard Gemini REST API pattern)
+        url = f"{self.api_url}?key={self.api_key}"
         
         payload = {
             "contents": [
@@ -89,30 +70,39 @@ Important:
                 }
             ],
             "generationConfig": {
-                "temperature": 0.2,  # Lower temperature for more consistent outputs
-                "maxOutputTokens": 500
+                "temperature": 0.1,
+                "maxOutputTokens": 2048,
+                "responseMimeType": "application/json"
             }
         }
         
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=60.0) as client:
             response = await client.post(
-                self.api_url,
-                headers=headers,
+                url,
                 json=payload
             )
             response.raise_for_status()
             
             result = response.json()
             
+            # Debug: log finish reason
+            try:
+                candidate = result["candidates"][0]
+                finish_reason = candidate.get("finishReason", "UNKNOWN")
+                print(f"Gemini finishReason: {finish_reason}")
+            except (KeyError, IndexError):
+                print(f"Unexpected response structure: {json.dumps(result, indent=2)}")
+            
             # Extract text from Gemini response
             try:
                 text_content = result["candidates"][0]["content"]["parts"][0]["text"]
+                print(f"Gemini response ({len(text_content)} chars): {text_content}")
                 nutrition_data = self._parse_nutrition_response(text_content)
                 return nutrition_data
             except (KeyError, IndexError) as e:
-                print(f"Error parsing Gemini response: {e}")
-                print(f"Response: {result}")
-                return self._get_default_nutrition()
+                print(f"Error extracting text from Gemini response: {e}")
+                print(f"Full response: {json.dumps(result, indent=2)}")
+                raise ValueError(f"Could not extract text from Gemini response: {e}")
     
     def _parse_nutrition_response(self, text: str) -> Dict[str, float]:
         """
@@ -124,14 +114,12 @@ Important:
         Returns:
             Dictionary with nutritional values
         """
-        # Try to find JSON in the response
         # Remove markdown code blocks if present
         text = re.sub(r'```json\s*', '', text)
         text = re.sub(r'```\s*', '', text)
         text = text.strip()
         
         try:
-            # Try to parse as JSON
             data = json.loads(text)
             
             # Validate and convert to float
@@ -145,7 +133,7 @@ Important:
                 "safa": float(data.get("safa", 0)),
                 "cholesterol": float(data.get("cholesterol", 0)),
                 "fiber": float(data.get("fiber", 0)),
-                "gi": float(data.get("gi", 55)),  # Default to medium GI
+                "gi": float(data.get("gi", 55)),
             }
             
             # Calculate Glycemic Load (GL = (GI × Carbs) / 100)
@@ -156,7 +144,7 @@ Important:
         except json.JSONDecodeError as e:
             print(f"Failed to parse JSON from Gemini response: {e}")
             print(f"Text: {text}")
-            return self._get_default_nutrition()
+            raise ValueError(f"Invalid JSON from Gemini: {e}")
     
     def _get_default_nutrition(self) -> Dict[str, float]:
         """Return default nutritional values if API fails"""

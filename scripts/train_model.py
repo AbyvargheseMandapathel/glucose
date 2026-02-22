@@ -16,10 +16,10 @@ print("Loading dataset...")
 # Construct absolute path to dataset to ensure it works from any directory
 script_dir = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.dirname(script_dir)
-dataset_path = os.path.join(project_root, "data", "datasets", "realistic_glucose_dataset.csv")
+dataset_path = os.path.join(project_root, "data", "datasets", "realistic_glucose_dataset_2.csv")
 
 if not os.path.exists(dataset_path):
-    dataset_path = "data/datasets/realistic_glucose_dataset.csv"
+    dataset_path = "data/datasets/realistic_glucose_dataset_2.csv"
 
 df = pd.read_csv(dataset_path)
 
@@ -49,9 +49,9 @@ df[glucose_cols] = savgol_filter(df[glucose_cols], window_length=7, polyorder=2,
 # 2. Features & Target
 target = "BG_60"
 # Drop target and metadata (SubjectID is for grouping, not feature)
-X = df.drop(columns=[target, "SubjectID"])
+X = df.drop(columns=[target, "SubjectID"], errors='ignore')
 y = df[target]
-groups = df["SubjectID"]
+groups = df["SubjectID"] if "SubjectID" in df.columns else None
 
 feature_names = X.columns.tolist()
 
@@ -60,7 +60,7 @@ from sklearn.pipeline import Pipeline
 
 pipeline = Pipeline([
     ('scaler', MinMaxScaler()),
-    ('mlp', MLPRegressor(random_state=42, max_iter=200, early_stopping=False, n_iter_no_change=10))
+    ('mlp', MLPRegressor(random_state=42, max_iter=500, early_stopping=True, n_iter_no_change=20))
 ])
 
 # 4. Grid Search with LOSO-CV
@@ -70,14 +70,20 @@ param_grid = {
     'mlp__activation': ['relu']
 }
 
-logo = LeaveOneGroupOut()
+if groups is not None:
+    logo = LeaveOneGroupOut()
+    cv_strategy = logo
+    print("Starting Grid Search with LOSO-CV (this may take time)...")
+else:
+    from sklearn.model_selection import KFold
+    cv_strategy = KFold(n_splits=5, shuffle=True, random_state=42)
+    print("Starting Grid Search with 5-Fold CV (no SubjectID found)...")
 
-print("Starting Grid Search with LOSO-CV (this may take time)...")
 # Using neg_root_mean_squared_error for scoring
 grid_search = GridSearchCV(
     pipeline, 
     param_grid, 
-    cv=logo, 
+    cv=cv_strategy, 
     scoring='neg_root_mean_squared_error',
     n_jobs=1,
     verbose=2
