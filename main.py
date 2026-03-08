@@ -81,10 +81,13 @@ async def analyze_food(request: FoodAnalysisRequest):
     Analyze food description and return nutritional information
     
     This endpoint uses Gemini API to extract nutritional data from
-    a natural language food description.
+    a natural language food description and/or image.
     """
     try:
-        nutrition_data = await gemini_service.analyze_food(request.food_description)
+        nutrition_data = await gemini_service.analyze_food(
+            food_description=request.food_description,
+            image_data=request.image_data
+        )
         return NutritionalInfo(**nutrition_data)
     except Exception as e:
         raise HTTPException(
@@ -99,7 +102,7 @@ async def predict_glucose(request: PredictionRequest):
     Predict blood glucose level 60 minutes after a meal
     
     This endpoint:
-    1. Uses Gemini API to extract nutritional info from food description
+    1. Uses Gemini API to extract nutritional info from food description/image
     2. Prepares features from glucose history and nutrition data
     3. Makes prediction using trained ML model
     4. Generates SHAP explanations for the prediction
@@ -107,7 +110,12 @@ async def predict_glucose(request: PredictionRequest):
     try:
         # Step 1: Get nutritional information from Gemini API
         print(f"Analyzing food: {request.food_description}")
-        nutrition_data = await gemini_service.analyze_food(request.food_description)
+        if request.image_data:
+            print("Image data provided")
+        nutrition_data = await gemini_service.analyze_food(
+            food_description=request.food_description,
+            image_data=request.image_data
+        )
         print(f"Nutrition data: {nutrition_data}")
         
         # Step 2: Prepare features for model
@@ -132,13 +140,20 @@ async def predict_glucose(request: PredictionRequest):
             prediction
         )
         
+        # Step 4.5: Get Counterfactual Explanation
+        counterfactual = model_service.get_counterfactual_explanation(
+            features_df,
+            prediction
+        )
+        
         # Step 5: Build response
         response = PredictionResponse(
             predicted_bg_60=prediction,
             risk_level="",  # Will be set by validator
             nutritional_info=NutritionalInfo(**nutrition_data),
             top_drivers=[SHAPExplanation(**driver) for driver in top_drivers],
-            narrative=narrative
+            narrative=narrative,
+            counterfactual=counterfactual
         )
         
         return response

@@ -1,0 +1,68 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Architecture">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Data -->
+        <mxCell id="data" value="Data Source"
+        style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;"
+        vertex="1" parent="1">
+          <mxGeometry x="40" y="180" width="120" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- Preprocessing -->
+        <mxCell id="pre" value="Pre-processing&#xa;• Data Selection&#xa;• Data Filtering&#xa;• Statistical Measures"
+        style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;"
+        vertex="1" parent="1">
+          <mxGeometry x="220" y="150" width="200" height="120" as="geometry"/>
+        </mxCell>
+
+        <!-- Input features -->
+        <mxCell id="features" value="Input Features&#xa;• Preprandial Glucose Stats&#xa;• Insulin Bolus History&#xa;• Nutrition Data (Energy, Carbs, Lipids)"
+        style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;"
+        vertex="1" parent="1">
+          <mxGeometry x="480" y="140" width="240" height="140" as="geometry"/>
+        </mxCell>
+
+        <!-- Model -->
+        <mxCell id="model" value="Prediction Models&#xa;Neural Networks&#xa;15 / 60 / 120 min"
+        style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;"
+        vertex="1" parent="1">
+          <mxGeometry x="780" y="140" width="200" height="100" as="geometry"/>
+        </mxCell>
+
+        <!-- Training -->
+        <mxCell id="cv" value="Leave-One-Subject-Out CV"
+        style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;"
+        vertex="1" parent="1">
+          <mxGeometry x="780" y="260" width="200" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- Hyperparameter -->
+        <mxCell id="hyper" value="Hyperparameter Grid Search"
+        style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;"
+        vertex="1" parent="1">
+          <mxGeometry x="1030" y="180" width="220" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Interpretability -->
+        <mxCell id="shap" value="Model Interpretability&#xa;SHAP Analysis"
+        style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e6f7ff;strokeColor=#6c8ebf;"
+        vertex="1" parent="1">
+          <mxGeometry x="1300" y="180" width="200" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Connections -->
+        <mxCell id="e1" edge="1" parent="1" source="data" target="pre"/>
+        <mxCell id="e2" edge="1" parent="1" source="pre" target="features"/>
+        <mxCell id="e3" edge="1" parent="1" source="features" target="model"/>
+        <mxCell id="e4" edge="1" parent="1" source="model" target="cv"/>
+        <mxCell id="e5" edge="1" parent="1" source="cv" target="hyper"/>
+        <mxCell id="e6" edge="1" parent="1" source="hyper" target="shap"/>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

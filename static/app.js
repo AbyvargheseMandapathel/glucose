@@ -11,6 +11,8 @@ const errorText = document.getElementById('errorText');
 const predictionValue = document.getElementById('predictionValue');
 const riskBadge = document.getElementById('riskBadge');
 const narrativeText = document.getElementById('narrativeText');
+const counterfactualSection = document.getElementById('counterfactualSection');
+const counterfactualText = document.getElementById('counterfactualText');
 const driversContainer = document.getElementById('driversContainer');
 const nutritionGrid = document.getElementById('nutritionGrid');
 
@@ -33,9 +35,53 @@ const featureNameMap = {
     'Cholesterol': 'Cholesterol'
 };
 
+// Image Upload Elements
+const foodImageInput = document.getElementById('foodImage');
+const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+const imagePreview = document.getElementById('imagePreview');
+const removeImageBtn = document.getElementById('removeImageBtn');
+const fileNameDisplay = document.getElementById('fileName');
+let currentImageData = null; // Store base64 string
+
+// Handle image selection
+foodImageInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) {
+        // Show file name
+        fileNameDisplay.textContent = file.name;
+
+        // Read and preview image
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            imagePreview.src = event.target.result;
+            imagePreviewContainer.style.display = 'inline-block';
+
+            // Extract base64 without prefix
+            currentImageData = event.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+// Remove image
+removeImageBtn.addEventListener('click', () => {
+    foodImageInput.value = '';
+    imagePreview.src = '';
+    imagePreviewContainer.style.display = 'none';
+    fileNameDisplay.textContent = '';
+    currentImageData = null;
+});
+
 // Form submission handler
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
+
+    // Validate that at least one of description or image is provided
+    const description = document.getElementById('foodDescription').value.trim();
+    if (!description && !currentImageData) {
+        showError("Please enter a food description or upload a photo.");
+        return;
+    }
 
     // Hide previous results and errors
     resultsCard.style.display = 'none';
@@ -47,7 +93,8 @@ form.addEventListener('submit', async (e) => {
     try {
         // Gather form data
         const formData = {
-            food_description: document.getElementById('foodDescription').value,
+            food_description: description || null,
+            image_data: currentImageData || null,
             current_glucose: parseFloat(document.getElementById('currentGlucose').value),
             glucose_history: [
                 parseFloat(document.getElementById('gly30').value),
@@ -103,6 +150,14 @@ function displayResults(result) {
 
     // Narrative
     narrativeText.textContent = result.narrative;
+
+    // Counterfactual
+    if (result.counterfactual) {
+        counterfactualText.textContent = result.counterfactual;
+        counterfactualSection.style.display = 'block';
+    } else {
+        counterfactualSection.style.display = 'none';
+    }
 
     // Top drivers
     driversContainer.innerHTML = '';

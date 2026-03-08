@@ -29,21 +29,34 @@
                 <h2 class="card-title">Enter Your Information</h2>
                 
                 <form id="predictionForm">
-                    <!-- Food Description -->
+                    <!-- Food Description & Image Upload -->
                     <div class="form-section">
-                        <label for="foodDescription" class="form-label">
+                        <label class="form-label">
                             <span class="label-icon">🍽️</span>
                             What did you eat?
                         </label>
+                        
+                        <div class="upload-container">
+                            <input type="file" id="foodImage" accept="image/*" class="file-input" style="display: none;">
+                            <label for="foodImage" class="btn-outline upload-btn">
+                                <span class="btn-icon">📸</span>
+                                Upload Meal Photo
+                            </label>
+                            <span id="fileName" class="file-name"></span>
+                        </div>
+                        
+                        <div id="imagePreviewContainer" class="image-preview-container" style="display: none;">
+                            <img id="imagePreview" class="image-preview" src="" alt="Meal preview">
+                            <button type="button" id="removeImageBtn" class="remove-image-btn">×</button>
+                        </div>
+                        
                         <textarea 
                             id="foodDescription" 
                             name="foodDescription" 
-                            rows="3" 
+                            rows="2" 
                             class="form-input"
-                            placeholder="e.g., 2 slices of pepperoni pizza with a side salad"
-                            required
+                            placeholder="Optional if you uploaded a photo... otherwise e.g., '2 slices of pepperoni pizza'"
                         ></textarea>
-                        <small class="form-hint">Describe your meal in natural language</small>
                     </div>
 
                     <!-- Current Glucose -->
@@ -167,6 +180,15 @@
                         Explanation
                     </h3>
                     <p class="narrative-text" id="narrativeText">--</p>
+                </div>
+
+                <!-- Actionable Advice (Counterfactual) -->
+                <div class="counterfactual-section" id="counterfactualSection" style="display: none;">
+                    <h3 class="section-title">
+                        <span class="section-icon">🏃‍♂️</span>
+                        Actionable Advice
+                    </h3>
+                    <p class="counterfactual-text" id="counterfactualText"></p>
                 </div>
 
                 <!-- Top Drivers -->

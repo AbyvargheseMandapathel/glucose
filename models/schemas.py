@@ -8,10 +8,14 @@ from pydantic import BaseModel, Field, validator
 class PredictionRequest(BaseModel):
     """Request model for glucose prediction"""
     
-    food_description: str = Field(
-        ..., 
+    food_description: Optional[str] = Field(
+        None, 
         description="Natural language description of the food/meal",
         example="2 slices of pepperoni pizza with a side salad"
+    )
+    image_data: Optional[str] = Field(
+        None,
+        description="Base64 encoded image data (without data:image/... prefix)"
     )
     current_glucose: float = Field(
         ..., 
@@ -98,6 +102,7 @@ class PredictionResponse(BaseModel):
     nutritional_info: NutritionalInfo
     top_drivers: List[SHAPExplanation] = Field(..., description="Top 3 contributing factors")
     narrative: str = Field(..., description="Natural language explanation")
+    counterfactual: Optional[str] = Field(None, description="Actionable advice on how to improve the prediction (e.g. fewer carbs, more insulin, or exercise)")
     
     @validator('risk_level', pre=True, always=True)
     def determine_risk_level(cls, v, values):
@@ -119,10 +124,14 @@ class PredictionResponse(BaseModel):
 class FoodAnalysisRequest(BaseModel):
     """Request model for food analysis only"""
     
-    food_description: str = Field(
-        ...,
+    food_description: Optional[str] = Field(
+        None,
         description="Natural language description of the food/meal",
         example="grilled chicken breast with steamed broccoli"
+    )
+    image_data: Optional[str] = Field(
+        None,
+        description="Base64 encoded image data (without data:image/... prefix)"
     )
 
 

@@ -5,8 +5,9 @@ import joblib
 import numpy as np
 import pandas as pd
 import shap
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Optional
 from config import settings
+from models.counterfactual_wrapper import GlucoseModelWithCounterfactuals
 
 
 class ModelService:
@@ -29,10 +30,14 @@ class ModelService:
             self.load_model()
     
     def load_model(self):
-        """Load the trained model and scaler"""
+        """Load the trained model and scaler, then wrap with counterfactual support"""
         try:
             print(f"Loading model from: {settings.model_full_path}")
-            self._model = joblib.load(settings.model_full_path)
+            base_model = joblib.load(settings.model_full_path)
+            
+            # Wrap the base model with counterfactual logic
+            self._model = GlucoseModelWithCounterfactuals(base_model)
+            print("✓ Model wrapped with counterfactual support")
             
             print(f"Loading scaler from: {settings.scaler_full_path}")
             self._scaler = joblib.load(settings.scaler_full_path)
@@ -224,6 +229,18 @@ class ModelService:
         except Exception as e:
             print(f"Error generating SHAP explanation: {e}")
             return self._simple_explanation(features_df, prediction)
+            
+    def get_counterfactual_explanation(self, features_df: pd.DataFrame, prediction: float) -> Optional[str]:
+        """
+        Get counterfactual explanation for the prediction.
+        The model is always wrapped at load time, so this should always work.
+        """
+        try:
+            _, cf_text = self._model.predict_with_counterfactuals(features_df)
+            return cf_text
+        except Exception as e:
+            print(f"Error generating counterfactual: {e}")
+            return None
     
     def _simple_explanation(
         self,

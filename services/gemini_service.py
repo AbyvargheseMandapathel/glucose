@@ -15,43 +15,57 @@ class GeminiService:
         self.api_key = settings.GEMINI_API_KEY
         self.api_url = settings.GEMINI_API_URL
         
-    async def analyze_food(self, food_description: str) -> Dict[str, float]:
+    async def analyze_food(self, food_description: Optional[str] = None, image_data: Optional[str] = None) -> Dict[str, float]:
         """
-        Analyze food description and extract nutritional information
+        Analyze food description and/or image and extract nutritional information
         
         Args:
-            food_description: Natural language description of food/meal
+            food_description: Natural language description of food/meal (optional)
+            image_data: Base64 encoded image string (optional)
             
         Returns:
             Dictionary with nutritional values
         """
-        prompt = self._create_nutrition_prompt(food_description)
+        # We need at least one input
+        if not food_description and not image_data:
+            raise ValueError("Must provide either food description or image data")
+            
+        prompt = self._create_nutrition_prompt(food_description, has_image=bool(image_data))
         
         # Retry up to 3 times
         for attempt in range(3):
             try:
-                nutrition_data = await self._call_gemini_api(prompt)
+                nutrition_data = await self._call_gemini_api(prompt, image_data)
                 return nutrition_data
             except Exception as e:
+                import traceback
+                traceback.print_exc()
                 print(f"Gemini API attempt {attempt + 1} failed: {e}")
                 if attempt == 2:
                     print("All Gemini API attempts failed, using defaults")
                     return self._get_default_nutrition()
     
-    def _create_nutrition_prompt(self, food_description: str) -> str:
+    def _create_nutrition_prompt(self, food_description: Optional[str], has_image: bool) -> str:
         """Create a structured prompt for Gemini API"""
-        return f"""Analyze this food and estimate its nutrition per serving.
-Food: {food_description}
+        if has_image and not food_description:
+            item_desc = "the food in this image"
+        elif has_image and food_description:
+            item_desc = f"the food in this image and this description: '{food_description}'"
+        else:
+            item_desc = f"this food: '{food_description}'"
+            
+        return f"""Analyze {item_desc} and estimate its nutrition per serving.
 
-Return JSON with these numeric fields:
+Return ONLY pure JSON with these numeric fields (no markdown blocks, no other text):
 {{"energy":0,"carbs":0,"protein":0,"fat":0,"mufa":0,"pufa":0,"safa":0,"cholesterol":0,"fiber":0,"gi":0}}"""
     
-    async def _call_gemini_api(self, prompt: str) -> Dict[str, float]:
+    async def _call_gemini_api(self, prompt: str, image_data: Optional[str] = None) -> Dict[str, float]:
         """
-        Call Gemini API with the prompt
+        Call Gemini API with the prompt and optional image
         
         Args:
             prompt: The prompt to send to Gemini
+            image_data: Optional base64 encoded image
             
         Returns:
             Parsed nutritional data
@@ -59,14 +73,27 @@ Return JSON with these numeric fields:
         # Use API key as query parameter (standard Gemini REST API pattern)
         url = f"{self.api_url}?key={self.api_key}"
         
+        parts = []
+        if image_data:
+            # Strip data url prefix if accidentally included
+            if "base64," in image_data:
+                image_data = image_data.split("base64,")[1]
+            
+            parts.append({
+                "inlineData": {
+                    "mimeType": "image/jpeg",
+                    "data": image_data
+                }
+            })
+            
+        parts.append({
+            "text": prompt
+        })
+        
         payload = {
             "contents": [
                 {
-                    "parts": [
-                        {
-                            "text": prompt
-                        }
-                    ]
+                    "parts": parts
                 }
             ],
             "generationConfig": {

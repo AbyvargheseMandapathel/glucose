@@ -173,6 +173,82 @@ textarea.form-input {
     font-size: 0.85rem;
 }
 
+/* Image Upload & Preview */
+.upload-container {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-xs);
+}
+
+.btn-outline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: transparent;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-outline:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.file-name {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    max-width: 200px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.image-preview-container {
+    position: relative;
+    margin-bottom: var(--spacing-sm);
+    display: inline-block;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+}
+
+.image-preview {
+    display: block;
+    max-width: 100%;
+    max-height: 200px;
+    object-fit: contain;
+    background: rgba(0, 0, 0, 0.2);
+}
+
+.remove-image-btn {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    background: rgba(0, 0, 0, 0.6);
+    color: white;
+    border: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+}
+
+.remove-image-btn:hover {
+    background: rgba(255, 0, 0, 0.8);
+}
+
 /* Glucose History Grid */
 .glucose-history-grid {
     display: grid;
@@ -358,6 +434,20 @@ textarea.form-input {
     border-radius: var(--radius-md);
     border-left: 4px solid #667eea;
     color: var(--text-secondary);
+    line-height: 1.8;
+}
+
+/* Counterfactual */
+.counterfactual-section {
+    margin-bottom: var(--spacing-lg);
+}
+
+.counterfactual-text {
+    background: rgba(79, 172, 254, 0.1);
+    padding: var(--spacing-md);
+    border-radius: var(--radius-md);
+    border-left: 4px solid #00f2fe;
+    color: var(--text-primary);
     line-height: 1.8;
 }
 
