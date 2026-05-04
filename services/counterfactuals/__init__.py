@@ -1,3 +1,0 @@
-"""
-Counterfactual generation module
-"""

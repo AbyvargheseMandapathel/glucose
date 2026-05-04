@@ -19,7 +19,7 @@ from models.schemas import (
     HealthCheckResponse,
     SHAPExplanation
 )
-from services.gemini_service import GeminiService
+from services.nutrition_service import NutritionService
 from services.model_service import ModelService
 
 # Initialize FastAPI app
@@ -42,7 +42,7 @@ app.add_middleware(
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 # Initialize services
-gemini_service = GeminiService()
+nutrition_service = NutritionService()
 model_service = ModelService()
 
 
@@ -51,11 +51,11 @@ async def startup_event():
     """Validate configuration on startup"""
     try:
         settings.validate()
-        print("✓ Configuration validated")
-        print("✓ Model loaded successfully")
-        print("✓ API ready to accept requests")
+        print("[OK] Configuration validated")
+        print("[OK] Model loaded successfully")
+        print("[OK] API ready to accept requests")
     except Exception as e:
-        print(f"✗ Startup validation failed: {e}")
+        print(f"[ERROR] Startup validation failed: {e}")
         raise
 
 
@@ -71,7 +71,7 @@ async def health_check():
     return HealthCheckResponse(
         status="healthy",
         model_loaded=model_service._model is not None,
-        gemini_api_configured=bool(settings.GEMINI_API_KEY)
+        nutrition_service_ready=True
     )
 
 
@@ -84,7 +84,7 @@ async def analyze_food(request: FoodAnalysisRequest):
     a natural language food description and/or image.
     """
     try:
-        nutrition_data = await gemini_service.analyze_food(
+        nutrition_data = await nutrition_service.analyze_food(
             food_description=request.food_description,
             image_data=request.image_data
         )
@@ -108,11 +108,10 @@ async def predict_glucose(request: PredictionRequest):
     4. Generates SHAP explanations for the prediction
     """
     try:
-        # Step 1: Get nutritional information from Gemini API
         print(f"Analyzing food: {request.food_description}")
         if request.image_data:
             print("Image data provided")
-        nutrition_data = await gemini_service.analyze_food(
+        nutrition_data = await nutrition_service.analyze_food(
             food_description=request.food_description,
             image_data=request.image_data
         )

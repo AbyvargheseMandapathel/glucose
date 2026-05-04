@@ -140,4 +140,4 @@ class HealthCheckResponse(BaseModel):
     
     status: str = Field(default="healthy")
     model_loaded: bool
-    gemini_api_configured: bool
+    nutrition_service_ready: bool

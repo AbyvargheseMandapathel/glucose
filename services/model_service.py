@@ -6,8 +6,9 @@ import numpy as np
 import pandas as pd
 import shap
 from typing import Dict, List, Tuple, Optional
+from sklearn.pipeline import Pipeline
 from config import settings
-from models.counterfactual_wrapper import GlucoseModelWithCounterfactuals
+from services.counterfactual_service import CounterfactualService
 
 
 class ModelService:
@@ -28,16 +29,15 @@ class ModelService:
         """Initialize model service"""
         if self._model is None:
             self.load_model()
-    
+        # Always re-initialize counterfactual service so it has a valid self reference
+        self._counterfactual_service = CounterfactualService(self)
+
     def load_model(self):
         """Load the trained model and scaler, then wrap with counterfactual support"""
         try:
-            print(f"Loading model from: {settings.model_full_path}")
-            base_model = joblib.load(settings.model_full_path)
-            
-            # Wrap the base model with counterfactual logic
-            self._model = GlucoseModelWithCounterfactuals(base_model)
-            print("✓ Model wrapped with counterfactual support")
+            # Load the base model
+            self._model = joblib.load(settings.model_full_path)
+            print("Model loaded successfully")
             
             print(f"Loading scaler from: {settings.scaler_full_path}")
             self._scaler = joblib.load(settings.scaler_full_path)
@@ -147,9 +147,7 @@ class ModelService:
             "GI": nutrition["gi"],
             "GL": nutrition["gl"],
             
-            # Time features (use defaults since we don't collect these from user)
-            # Day: 0-6 (Monday-Sunday), default to midweek (Wednesday = 2)
-            # Hour: 0-23, default to typical meal time (12 = noon)
+            # Time features
             "Day": day,
             "Hour": hour
         }
@@ -161,18 +159,37 @@ class ModelService:
         return df
     
     def predict(self, features_df: pd.DataFrame) -> float:
-        """
-        Make prediction using the model
-        
-        Args:
-            features_df: DataFrame with features
+        """Make a single prediction (raw data in -> float out)"""
+        results = self.predict_batch(features_df)
+        return float(results[0])
+
+    def predict_batch(self, X: pd.DataFrame) -> np.ndarray:
+        """Make batch predictions (raw data in -> array out)"""
+        try:
+            # SHAP and other callers might pass numpy arrays. 
+            # We must convert them back to DataFrames with feature names.
+            if isinstance(X, np.ndarray):
+                X = pd.DataFrame(X, columns=self.get_feature_names())
+                
+            # Check if model is a Pipeline (which usually includes its own scaling)
+            if isinstance(self._model, Pipeline):
+                # Pass raw data to pipeline
+                return self._model.predict(X)
             
-        Returns:
-            Predicted blood glucose at 60 minutes
-        """
-        # The model is a pipeline that includes scaling, so we pass raw data
-        prediction = self._model.predict(features_df)
-        return float(prediction[0])
+            # Otherwise, use the external scaler
+            if self._scaler is not None:
+                # Ensure we use the correct feature names to avoid warnings
+                scaled_X = self._scaler.transform(X)
+                return self._model.predict(scaled_X)
+            
+            # Last resort: raw prediction
+            return self._model.predict(X)
+        except Exception as e:
+            print(f"Batch prediction error: {e}")
+            # Fallback
+            return self._model.predict(X)
+
+
     
     def get_shap_explanation(
         self,
@@ -194,9 +211,9 @@ class ModelService:
             return self._simple_explanation(features_df, prediction)
         
         try:
-            # Create explainer
-            predict_fn = lambda x: self._model.predict(x)
-            explainer = shap.KernelExplainer(predict_fn, self._background_data)
+            # Create explainer using the batch prediction method (which handles scaling)
+            explainer = shap.KernelExplainer(self.predict_batch, self._background_data)
+
             
             # Get SHAP values
             shap_values = explainer.shap_values(features_df)
@@ -229,15 +246,21 @@ class ModelService:
         except Exception as e:
             print(f"Error generating SHAP explanation: {e}")
             return self._simple_explanation(features_df, prediction)
-            
-    def get_counterfactual_explanation(self, features_df: pd.DataFrame, prediction: float) -> Optional[str]:
+
+    def get_counterfactual_explanation(
+        self, features_df: pd.DataFrame, prediction: float
+    ) -> Optional[str]:
         """
-        Get counterfactual explanation for the prediction.
-        The model is always wrapped at load time, so this should always work.
+        Get counterfactual explanation using CounterfactualService.
+
+        Each suggestion (reduce carbs, increase insulin) is independently
+        verified by the model before being shown to the user — so every
+        piece of advice is guaranteed to actually bring glucose under 140.
         """
         try:
-            _, cf_text = self._model.predict_with_counterfactuals(features_df)
-            return cf_text
+            return self._counterfactual_service.generate_counterfactual(
+                features_df, prediction
+            )
         except Exception as e:
             print(f"Error generating counterfactual: {e}")
             return None

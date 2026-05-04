@@ -15,6 +15,12 @@ class Settings:
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     GEMINI_API_URL: str = os.getenv("GEMINI_API_URL", "")
     
+    # Groq API Configuration
+    GROQ_API_KEY: str = os.getenv("GROQ_API_KEY", "")
+    GROQ_MODEL: str = os.getenv("GROQ_MODEL", "llama-3.2-11b-vision-preview")
+    
+    # Nutrition Provider
+    NUTRITION_PROVIDER: str = os.getenv("NUTRITION_PROVIDER", "gemini")
     # Model Configuration
     BASE_DIR: Path = Path(__file__).parent
     MODEL_PATH: str = os.getenv("MODEL_PATH", "models/trained/glucose_ffnn_model_public.pkl")
