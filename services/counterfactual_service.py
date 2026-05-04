@@ -120,28 +120,51 @@ class CounterfactualService:
         return target_penalty + carb_penalty + insulin_penalty + gi_penalty + fiber_bonus
 
     def _format_advice(self, best: Dict, current_pred: float, orig: Dict) -> str:
-        msg = ""
-        tips = []
-        drop = current_pred - best["pred"]
+        """
+        Professional Natural Language Generation (NLG) Engine.
+        Uses a Strategy Map to translate calculated counterfactuals into clinical advice.
+        """
+        # Computed metrics for the narrative
+        impact_mgdl = current_pred - best["pred"]
+        
+        # Strategy Registry: Maps intervention types to data-driven templates
+        STRATEGY_MAP = {
+            "insulin": {
+                "msg": "Based on your current glucose trend, an optimized bolus of **{bolus_inc:.1f}U** is the most effective intervention. This adjustment is predicted to lower your 60-minute peak by **{impact:.0f} mg/dL**.",
+                "tip": "To maximize effectiveness, consider a 15-minute pre-bolus to align insulin activity with the glycemic peak."
+            },
+            "carbs": {
+                "msg": "Our analysis indicates that reducing carbohydrate intake by **{carb_red:.0f}g** (lowering GL from {old_gl:.0f} → {new_gl:.0f}) would stabilize your response and prevent a {impact:.0f} mg/dL spike.",
+                "tip": "Substitute high-density starches with fibrous, non-starchy vegetables like leafy greens or cruciferous vegetables."
+            },
+            "gi": {
+                "msg": "Optimization of the meal's Glycemic Index (targeting GI {target_gi}) is the preferred strategy to maintain your target range without reducing portion size.",
+                "tip": "Transition from refined grains to complex alternatives like lentils, whole-grain basmati, or ancient grains."
+            },
+            "fiber": {
+                "msg": "Increasing dietary fiber by **{fiber_inc}g** is predicted to significantly attenuate the rate of glucose absorption, lowering your peak to {pred:.0f} mg/dL.",
+                "tip": "Incorporate soluble fiber sources like 1 tbsp of chia seeds or a side of fresh spinach to improve the meal's glycemic profile."
+            }
+        }
 
-        if best["type"] == "insulin":
-            msg = f"Tip: Increasing your bolus by **{best['bolus_inc']:.1f}U** could drop your glucose by **{drop:.0f} mg/dL**, reaching a safe {best['pred']:.0f} mg/dL."
-            tips.append("Consider taking this dose 15 minutes before eating to match the carb peak.")
-            
-        elif best["type"] == "carbs":
-            gl_drop = orig["gl"] - best["new_gl"]
-            msg = f"Tip: Reducing carbs by **{best['carb_red']:.0f}g** lowers your Glycemic Load from {orig['gl']:.0f} to {best['new_gl']:.0f}, preventing a {drop:.0f} mg/dL rise."
-            tips.append("Swap starchy sides for non-starchy vegetables like broccoli or spinach.")
+        strategy = STRATEGY_MAP.get(best["type"])
+        if not strategy:
+            return self._generate_best_effort(best, current_pred, orig)
 
-        elif best["type"] == "gi":
-            msg = f"Tip: Swapping for lower-GI ingredients (GI {best['target_gi']}) would lower your load and keep you under {int(self.TARGET_GLUCOSE)} mg/dL."
-            tips.append("Switch from white rice/bread to basmati rice, lentils, or whole grains.")
+        # Dynamic template hydration
+        advice = strategy["msg"].format(
+            bolus_inc=best.get("bolus_inc", 0),
+            carb_red=best.get("carb_red", 0),
+            old_gl=orig["gl"],
+            new_gl=best.get("new_gl", 0),
+            target_gi=best.get("target_gi", 0),
+            fiber_inc=best.get("fiber_inc", 0),
+            pred=best.get("pred", 0),
+            impact=impact_mgdl
+        )
+        
+        return f"**Clinical Suggestion:** {advice}\n\n**Actionable Step:** {strategy['tip']}"
 
-        elif best["type"] == "fiber":
-            msg = f"Tip: Adding **{best['fiber_inc']}g of fiber** would slow down absorption and reduce your predicted peak to {best['pred']:.0f} mg/dL."
-            tips.append("Add a side salad or 1 tbsp of chia seeds to this meal.")
-
-        return f"{msg}\n\n**Actionable Step:** {' '.join(tips)}"
 
     def _generate_best_effort(self, df, current_pred, orig, col_map) -> str:
         # Test a aggressive but safe combo
