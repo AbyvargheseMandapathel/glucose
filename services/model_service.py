@@ -111,6 +111,19 @@ class ModelService:
         
         # Calculate glucose statistics
         gly_array = np.array(all_glucose)
+        from scipy.stats import skew, kurtosis
+        gly_min = float(np.min(gly_array))
+        gly_max = float(np.max(gly_array))
+        gly_mean = float(np.mean(gly_array))
+        gly_std = float(np.std(gly_array))
+        gly_ptp = float(np.ptp(gly_array))
+        gly_median = float(np.median(gly_array))
+        gly_skew = float(skew(gly_array)) if len(gly_array) > 2 else 0.0
+        gly_kurt = float(kurtosis(gly_array)) if len(gly_array) > 2 else 0.0
+        
+        # Handle NaNs
+        if np.isnan(gly_skew): gly_skew = 0.0
+        if np.isnan(gly_kurt): gly_kurt = 0.0
         
         features = {
             # Historical glucose readings
@@ -123,12 +136,14 @@ class ModelService:
             "Gly_0": current_glucose,
             
             # Glucose statistics
-            "Gly_min": float(np.min(gly_array)),
-            "Gly_max": float(np.max(gly_array)),
-            "Gly_mean": float(np.mean(gly_array)),
-            "Gly_std": float(np.std(gly_array)),
-            "Gly_ptp": float(np.ptp(gly_array)),  # peak-to-peak (max - min)
-            "Gly_median": float(np.median(gly_array)),
+            "Gly_min": gly_min,
+            "Gly_max": gly_max,
+            "Gly_mean": gly_mean,
+            "Gly_std": gly_std,
+            "Gly_ptp": gly_ptp,
+            "Gly_median": gly_median,
+            "Gly_skew": gly_skew,
+            "Gly_kurt": gly_kurt,
             
             # Insulin
             "Bolus": bolus_insulin,
