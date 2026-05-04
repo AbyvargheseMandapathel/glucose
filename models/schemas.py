@@ -103,6 +103,7 @@ class PredictionResponse(BaseModel):
     top_drivers: List[SHAPExplanation] = Field(..., description="Top 3 contributing factors")
     narrative: str = Field(..., description="Natural language explanation")
     counterfactual: Optional[str] = Field(None, description="Actionable advice on how to improve the prediction (e.g. fewer carbs, more insulin, or exercise)")
+    debug_info: Optional[Dict] = Field(None, description="Internal debug information")
     
     @validator('risk_level', pre=True, always=True)
     def determine_risk_level(cls, v, values):

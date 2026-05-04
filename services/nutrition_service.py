@@ -179,15 +179,17 @@ class NutritionService:
         last_error = None
         for name in provider_names:
             try:
-                print(f"Using nutrition provider: {name}")
-                return await self.providers[name].analyze_food(food_description, image_data)
+                print(f"🔍 [NutritionService] Trying provider: {name}")
+                result = await self.providers[name].analyze_food(food_description, image_data)
+                print(f"✅ [NutritionService] Provider {name} SUCCEEDED!")
+                return result
             except Exception as e:
-                print(f"Provider {name} failed: {e}")
+                print(f"❌ [NutritionService] Provider {name} FAILED: {e}")
                 last_error = e
                 continue
                 
         # If all fail, return defaults
-        print("All nutrition providers failed, using defaults")
+        print("⚠️ [NutritionService] All nutrition providers failed, using defaults")
         return {
             "energy": 300.0, "carbs": 40.0, "protein": 15.0, "fat": 10.0,
             "mufa": 4.0, "pufa": 2.0, "safa": 3.0, "cholesterol": 20.0,
