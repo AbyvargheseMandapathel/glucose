@@ -42,6 +42,21 @@ class ModelService:
             print(f"Loading scaler from: {settings.scaler_full_path}")
             self._scaler = joblib.load(settings.scaler_full_path)
             
+            # Dynamically determine the features expected by the model/scaler
+            if hasattr(self._scaler, "feature_names_in_"):
+                self._feature_names = list(self._scaler.feature_names_in_)
+                print(f"Detected features from scaler: {self._feature_names}")
+            elif hasattr(self._model, "feature_names_in_"):
+                self._feature_names = list(self._model.feature_names_in_)
+                print(f"Detected features from model: {self._feature_names}")
+            else:
+                # Fallback to standard lists depending on configuration
+                if "xgb" in str(settings.MODEL_PATH).lower():
+                    self._feature_names = self._get_xgb_feature_names()
+                else:
+                    self._feature_names = self._get_ffnn_feature_names()
+                print(f"Using fallback features: {self._feature_names}")
+            
             # Load background data for SHAP (if dataset exists)
             self._load_background_data()
             
@@ -54,14 +69,31 @@ class ModelService:
         """Load background data for SHAP explanations"""
         try:
             # Try to load from the dataset
-            df = pd.read_csv(settings.BASE_DIR / "data" / "datasets" / "realistic_glucose_dataset.csv")
-            X = df.drop(columns=["BG_60", "SubjectID"], errors='ignore')
+            dataset_path = settings.BASE_DIR / "data" / "datasets" / "realistic_glucose_dataset_1.csv"
+            df = pd.read_csv(dataset_path)
             
-            # Ensure dataset has the same 30 features as required by the scaler ("Day" and "Hour" might be missing)
-            if 'Day' not in X.columns:
-                X['Day'] = 2
-            if 'Hour' not in X.columns:
-                X['Hour'] = 12
+            # Engineer features if they are not in the dataset
+            if 'Gly_diff_5' not in df.columns:
+                df['Gly_diff_5'] = df['Gly_0'] - df['Gly_5b']
+            if 'Gly_diff_30' not in df.columns:
+                df['Gly_diff_30'] = df['Gly_0'] - df['Gly_30b']
+            if 'Gly_slope' not in df.columns:
+                df['Gly_slope'] = df['Gly_diff_30'] / 6
+            if 'Gly_accel' not in df.columns:
+                df['Gly_accel'] = df['Gly_0'] - 2*df['Gly_5b'] + df['Gly_10b']
+            if 'Gly_range' not in df.columns:
+                df['Gly_range'] = df[['Gly_30b', 'Gly_25b', 'Gly_20b', 'Gly_15b', 'Gly_10b', 'Gly_5b', 'Gly_0']].max(axis=1) - \
+                                  df[['Gly_30b', 'Gly_25b', 'Gly_20b', 'Gly_15b', 'Gly_10b', 'Gly_5b', 'Gly_0']].min(axis=1)
+            if 'Insulin_to_Carb' not in df.columns:
+                df['Insulin_to_Carb'] = df['Bolus'] / (df['Carbo'] + 1)
+            if 'Energy_Density' not in df.columns:
+                df['Energy_Density'] = df['Energy'] / (df['Carbo'] + df['Proteins'] + df['Lipids'] + 1)
+            if 'Day' not in df.columns:
+                df['Day'] = 2
+            if 'Hour' not in df.columns:
+                df['Hour'] = 12
+
+            X = df.drop(columns=["BG_60", "SubjectID", "Category"], errors='ignore')
             
             # Reorder correctly
             X = X[self.get_feature_names()]
@@ -73,15 +105,38 @@ class ModelService:
             print(f"Could not load background data for SHAP: {e}")
             self._background_data = None
     
-    def get_feature_names(self) -> List[str]:
-        """Get the expected feature names in order"""
+    def _get_xgb_feature_names(self) -> List[str]:
+        """Fallback feature names for XGBoost model"""
+        return [
+            "Gly_30b", "Gly_25b", "Gly_20b", "Gly_15b", "Gly_10b", "Gly_5b", "Gly_0",
+            "Gly_min", "Gly_max", "Gly_mean", "Gly_std", "Gly_ptp", "Gly_median",
+            "Gly_skew", "Gly_kurt", "Bolus", "Ins_history",
+            "Energy", "Carbo", "Proteins", "Lipids", "MUFA", "PUFA", "SAFA", "Cholesterol", "Fibers",
+            "GI", "GL",
+            "Gly_diff_5", "Gly_diff_30", "Gly_slope", "Gly_accel", "Gly_range",
+            "Insulin_to_Carb", "Energy_Density"
+        ]
+
+    def _get_ffnn_feature_names(self) -> List[str]:
+        """Fallback feature names for FFNN model"""
         return [
             "Gly_30b", "Gly_25b", "Gly_20b", "Gly_15b", "Gly_10b", "Gly_5b", "Gly_0",
             "Gly_min", "Gly_max", "Gly_mean", "Gly_std", "Gly_ptp", "Gly_median",
             "Bolus", "Ins_history",
             "Energy", "Carbo", "Proteins", "Lipids", "MUFA", "PUFA", "SAFA", "Cholesterol", "Fibers",
-            "GI", "GL", "Day", "Hour"
+            "GI", "GL",
+            "Day", "Hour"
         ]
+
+    def get_feature_names(self) -> List[str]:
+        """Get the expected feature names in order"""
+        if hasattr(self, "_feature_names") and self._feature_names is not None:
+            return self._feature_names
+            
+        # Fallback if load_model has not run or did not set it
+        if "xgb" in str(settings.MODEL_PATH).lower():
+            return self._get_xgb_feature_names()
+        return self._get_ffnn_feature_names()
     
     def prepare_features(
         self,
@@ -90,8 +145,8 @@ class ModelService:
         bolus_insulin: float,
         active_insulin: float,
         nutrition: Dict[str, float],
-        day: int = 2,  # Default to Wednesday
-        hour: int = 12  # Default to noon
+        day: int = 2,
+        hour: int = 12
     ) -> pd.DataFrame:
         """
         Prepare features for prediction
@@ -124,6 +179,15 @@ class ModelService:
         # Handle NaNs
         if np.isnan(gly_skew): gly_skew = 0.0
         if np.isnan(gly_kurt): gly_kurt = 0.0
+
+        # Calculate engineered features
+        gly_diff_5 = current_glucose - glucose_history[5]
+        gly_diff_30 = current_glucose - glucose_history[0]
+        gly_slope = gly_diff_30 / 6
+        gly_accel = current_glucose - 2 * glucose_history[5] + glucose_history[4]
+        gly_range = gly_max - gly_min
+        insulin_to_carb = bolus_insulin / (nutrition["carbs"] + 1)
+        energy_density = nutrition["energy"] / (nutrition["carbs"] + nutrition["protein"] + nutrition["fat"] + 1)
         
         features = {
             # Historical glucose readings
@@ -162,6 +226,15 @@ class ModelService:
             "GI": nutrition["gi"],
             "GL": nutrition["gl"],
             
+            # Engineered features
+            "Gly_diff_5": gly_diff_5,
+            "Gly_diff_30": gly_diff_30,
+            "Gly_slope": gly_slope,
+            "Gly_accel": gly_accel,
+            "Gly_range": gly_range,
+            "Insulin_to_Carb": insulin_to_carb,
+            "Energy_Density": energy_density,
+            
             # Time features
             "Day": day,
             "Hour": hour
@@ -189,19 +262,33 @@ class ModelService:
             # Check if model is a Pipeline (which usually includes its own scaling)
             if isinstance(self._model, Pipeline):
                 # Pass raw data to pipeline
-                return self._model.predict(X)
-            
-            # Otherwise, use the external scaler
-            if self._scaler is not None:
+                scaled_X = X
+            elif self._scaler is not None:
                 # Ensure we use the correct feature names to avoid warnings
                 scaled_X = self._scaler.transform(X)
-                return self._model.predict(scaled_X)
+            else:
+                scaled_X = X
+                
+            # If the model is a classifier, use predict_proba to interpolate a continuous predicted value.
+            # This is key since the web application expects blood glucose values in mg/dL.
+            if hasattr(self._model, "predict_proba"):
+                proba = self._model.predict_proba(scaled_X)
+                # Map classes: 0 (Low <70), 1 (Normal 70-140), 2 (High >140)
+                # We interpolate expected glucose level using midpoints: Low=60, Normal=105, High=185
+                expected_bg = proba[:, 0] * 60.0 + proba[:, 1] * 105.0 + proba[:, 2] * 185.0
+                return expected_bg
             
-            # Last resort: raw prediction
-            return self._model.predict(X)
+            # Otherwise, use the standard predict method (for regressor models)
+            if isinstance(self._model, Pipeline):
+                return self._model.predict(X)
+            return self._model.predict(scaled_X)
+            
         except Exception as e:
             print(f"Batch prediction error: {e}")
             # Fallback
+            if hasattr(self._model, "predict_proba"):
+                proba = self._model.predict_proba(X)
+                return proba[:, 0] * 60.0 + proba[:, 1] * 105.0 + proba[:, 2] * 185.0
             return self._model.predict(X)
 
 

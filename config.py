@@ -6,7 +6,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 # Load environment variables from .env file
-load_dotenv()
+load_dotenv(override=True)
 
 class Settings:
     """Application settings loaded from environment variables"""
@@ -23,8 +23,8 @@ class Settings:
     NUTRITION_PROVIDER: str = os.getenv("NUTRITION_PROVIDER", "gemini")
     # Model Configuration
     BASE_DIR: Path = Path(__file__).parent
-    MODEL_PATH: str = os.getenv("MODEL_PATH", "models/trained/glucose_ffnn_model_public.pkl")
-    SCALER_PATH: str = os.getenv("SCALER_PATH", "models/trained/minmax_scaler_public.pkl")
+    MODEL_PATH: str = os.getenv("MODEL_PATH", "models/trained/glucose_xgb_95.pkl")
+    SCALER_PATH: str = os.getenv("SCALER_PATH", "models/trained/scaler_xgb_95.pkl")
     
     # Server Configuration
     HOST: str = os.getenv("HOST", "0.0.0.0")

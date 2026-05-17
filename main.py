@@ -109,14 +109,14 @@ async def predict_glucose(request: PredictionRequest):
     """
     try:
         # Step 1: Analyze food to get nutritional info
-        print(f"\n🔥 [API CALL] version: 2026.05.04-V2")
-        print(f"🥘 [Main] Analyzing: {request.food_description or 'Image'}")
+        print(f"\n[API CALL] version: 2026.05.04-V2")
+        print(f"[Main] Analyzing: {request.food_description or 'Image'}")
         
         nutrition_data = await nutrition_service.analyze_food(
             food_description=request.food_description,
             image_data=request.image_data
         )
-        print(f"📊 [Main] Nutrition result: {nutrition_data}")
+        print(f"[Main] Nutrition result: {nutrition_data}")
         
         # Step 2: Prepare features for model
         features_df = model_service.prepare_features(
@@ -171,8 +171,8 @@ async def predict_glucose(request: PredictionRequest):
 
 if __name__ == "__main__":
     # Run the server
-    print(f"\n📢 SERVER STARTING ON PORT: {settings.PORT}")
-    print(f"🔗 ACCESS AT: http://localhost:{settings.PORT}\n")
+    print(f"\n[INFO] SERVER STARTING ON PORT: {settings.PORT}")
+    print(f"[INFO] ACCESS AT: http://localhost:{settings.PORT}\n")
     uvicorn.run(
         "main:app",
         host=settings.HOST,

@@ -70,9 +70,46 @@ class GeminiProvider(NutritionProvider):
 
     def _create_prompt(self, food_description: Optional[str], has_image: bool) -> str:
         item = f"'{food_description}'" if food_description else "the food in this image"
-        return f"""Analyze {item} and estimate nutrition per serving. 
-        Return ONLY pure JSON with numeric fields: 
-        {{"energy":0,"carbs":0,"protein":0,"fat":0,"mufa":0,"pufa":0,"safa":0,"cholesterol":0,"fiber":0,"gi":0}}"""
+        return f"""You are a clinical nutrition analysis AI. Analyze {item} and estimate nutrition per serving.
+        To achieve maximum accuracy, analyze the meal step-by-step using these clinical rules:
+        1. **Portion Size & Serving Estimation**: Carefully identify the described portions (e.g. number of slices, ounces/milliliters, cups, standard fast-food sizing). Map each component to its estimated weight in grams inside the "ingredient_breakdown" field.
+        2. **Beverage Absorption Profile**: Differentiate between beverages. Refined liquid sugars (soda, juice, sweetened tea) lack any structural fiber or fat matrix, absorbing almost instantly to cause extreme glycemic spikes (GI: 80-95). Conversely, dairy beverages, shakes, or unsweetened drinks contain protein, fats, or complex structures that buffer glucose absorption.
+        3. **Cheese Composition**: Correctly analyze cheese. Cheese is virtually lactose-free (carbs near 0, GI near 0-10) but is highly concentrated in saturated fat (SAFA), sodium, protein, and cholesterol.
+        4. **Processed Meat Profile**: Processed meats (like pepperoni, bacon, sausage) contain moderate protein, zero carbohydrates (GI near 0-10), but are highly concentrated in saturated fat (SAFA), cholesterol, and sodium.
+        5. **Oils and Fats Breakdown**: Budget the exact culinary fats/oils used. Oils have the highest energy density (9 kcal/g, 0 carbs, 0 GI). Break them down accurately:
+           - Saturated Fat (SAFA): high in butter, ghee, coconut oil, palm oil.
+           - Monounsaturated Fat (MUFA): high in olive oil, avocado oil, canola oil.
+           - Polyunsaturated Fat (PUFA): high in soybean oil, corn oil, sunflower/seed oils.
+        6. **Fast-Food Calorie Density**: Fast-food items typically combine highly refined starches/sugars with heavy fats/oils, yielding a extremely high energy density (2.5 to 4.5+ kcal per gram) compared to standard home-cooked meals.
+        
+        Using the above clinical rules, fill in:
+        1. In the "ingredient_breakdown" field, list all ingredients with estimated weights in grams, taking portion sizes into account.
+        2. In the "macronutrient_calculation" field, explain how the carbs, protein, fat, fat subtypes (mufa, pufa, safa), cholesterol, and calories are calculated using ingredient weights and calorie densities.
+        3. In the "glycemic_index_reasoning" field, analyze the glycemic index (GI) based on beverage quality, fast-food refined starch content, and glycemic-lowering factors (fiber, fat, protein, acidity), and determine the precise GI (0-100).
+        
+        Ensure that:
+        - MUFA, PUFA, and SAFA are calculated as subsets of total fat (their sum should be less than or equal to total fat in grams).
+        - Fiber content is estimated realistically.
+        - Cholesterol is in mg (animal products contain cholesterol; pure plant foods have 0 cholesterol).
+        - Energy is in kcal (approx. carbs * 4 + protein * 4 + fat * 9).
+        - GI is the Glycemic Index (0-100 scale). Give realistic values (e.g., Pepperoni Pizza slice: 60-65, Masala Dosa: 60-65, Salad: 25-35, Sugary Drink: 80-95).
+
+        You must return a valid JSON object matching this schema:
+        {{
+          "ingredient_breakdown": "detailed text describing components and portion weights in grams",
+          "macronutrient_calculation": "detailed text showing math for macros and calories",
+          "glycemic_index_reasoning": "detailed clinical analysis of GI",
+          "energy": 0.0,
+          "carbs": 0.0,
+          "protein": 0.0,
+          "fat": 0.0,
+          "mufa": 0.0,
+          "pufa": 0.0,
+          "safa": 0.0,
+          "cholesterol": 0.0,
+          "fiber": 0.0,
+          "gi": 0.0
+        }}"""
 
     def _parse_response(self, text: str) -> Dict[str, float]:
         text = re.sub(r'```json\s*|```\s*', '', text).strip()
@@ -134,9 +171,46 @@ class GroqProvider(NutritionProvider):
 
     def _create_prompt(self, food_description: Optional[str], has_image: bool) -> str:
         item = f"'{food_description}'" if food_description else "the food in this image"
-        return f"""Analyze {item} and estimate nutrition per serving. 
-        Return a JSON object with these numeric fields: 
-        energy (kcal), carbs (g), protein (g), fat (g), mufa (g), pufa (g), safa (g), cholesterol (mg), fiber (g), gi (Glycemic Index 0-100)."""
+        return f"""You are a clinical nutrition analysis AI. Analyze {item} and estimate nutrition per serving.
+        To achieve maximum accuracy, analyze the meal step-by-step using these clinical rules:
+        1. **Portion Size & Serving Estimation**: Carefully identify the described portions (e.g. number of slices, ounces/milliliters, cups, standard fast-food sizing). Map each component to its estimated weight in grams inside the "ingredient_breakdown" field.
+        2. **Beverage Absorption Profile**: Differentiate between beverages. Refined liquid sugars (soda, juice, sweetened tea) lack any structural fiber or fat matrix, absorbing almost instantly to cause extreme glycemic spikes (GI: 80-95). Conversely, dairy beverages, shakes, or unsweetened drinks contain protein, fats, or complex structures that buffer glucose absorption.
+        3. **Cheese Composition**: Correctly analyze cheese. Cheese is virtually lactose-free (carbs near 0, GI near 0-10) but is highly concentrated in saturated fat (SAFA), sodium, protein, and cholesterol.
+        4. **Processed Meat Profile**: Processed meats (like pepperoni, bacon, sausage) contain moderate protein, zero carbohydrates (GI near 0-10), but are highly concentrated in saturated fat (SAFA), cholesterol, and sodium.
+        5. **Oils and Fats Breakdown**: Budget the exact culinary fats/oils used. Oils have the highest energy density (9 kcal/g, 0 carbs, 0 GI). Break them down accurately:
+           - Saturated Fat (SAFA): high in butter, ghee, coconut oil, palm oil.
+           - Monounsaturated Fat (MUFA): high in olive oil, avocado oil, canola oil.
+           - Polyunsaturated Fat (PUFA): high in soybean oil, corn oil, sunflower/seed oils.
+        6. **Fast-Food Calorie Density**: Fast-food items typically combine highly refined starches/sugars with heavy fats/oils, yielding a extremely high energy density (2.5 to 4.5+ kcal per gram) compared to standard home-cooked meals.
+        
+        Using the above clinical rules, fill in:
+        1. In the "ingredient_breakdown" field, list all ingredients with estimated weights in grams, taking portion sizes into account.
+        2. In the "macronutrient_calculation" field, explain how the carbs, protein, fat, fat subtypes (mufa, pufa, safa), cholesterol, and calories are calculated using ingredient weights and calorie densities.
+        3. In the "glycemic_index_reasoning" field, analyze the glycemic index (GI) based on beverage quality, fast-food refined starch content, and glycemic-lowering factors (fiber, fat, protein, acidity), and determine the precise GI (0-100).
+        
+        Ensure that:
+        - MUFA, PUFA, and SAFA are calculated as subsets of total fat (their sum should be less than or equal to total fat in grams).
+        - Fiber content is estimated realistically.
+        - Cholesterol is in mg (animal products contain cholesterol; pure plant foods have 0 cholesterol).
+        - Energy is in kcal (approx. carbs * 4 + protein * 4 + fat * 9).
+        - GI is the Glycemic Index (0-100 scale). Give realistic values (e.g., Pepperoni Pizza slice: 60-65, Masala Dosa: 60-65, Salad: 25-35, Sugary Drink: 80-95).
+
+        You must return a valid JSON object matching this schema:
+        {{
+          "ingredient_breakdown": "detailed text describing components and portion weights in grams",
+          "macronutrient_calculation": "detailed text showing math for macros and calories",
+          "glycemic_index_reasoning": "detailed clinical analysis of GI",
+          "energy": 0.0,
+          "carbs": 0.0,
+          "protein": 0.0,
+          "fat": 0.0,
+          "mufa": 0.0,
+          "pufa": 0.0,
+          "safa": 0.0,
+          "cholesterol": 0.0,
+          "fiber": 0.0,
+          "gi": 0.0
+        }}"""
 
     def _parse_response(self, text: str) -> Dict[str, float]:
         data = json.loads(text)
@@ -179,17 +253,17 @@ class NutritionService:
         last_error = None
         for name in provider_names:
             try:
-                print(f"🔍 [NutritionService] Trying provider: {name}")
+                print(f"[INFO] [NutritionService] Trying provider: {name}")
                 result = await self.providers[name].analyze_food(food_description, image_data)
-                print(f"✅ [NutritionService] Provider {name} SUCCEEDED!")
+                print(f"[INFO] [NutritionService] Provider {name} SUCCEEDED!")
                 return result
             except Exception as e:
-                print(f"❌ [NutritionService] Provider {name} FAILED: {e}")
+                print(f"[ERROR] [NutritionService] Provider {name} FAILED: {str(e)}")
                 last_error = e
                 continue
                 
         # If all fail, return defaults
-        print("⚠️ [NutritionService] All nutrition providers failed, using defaults")
+        print("[WARNING] [NutritionService] All nutrition providers failed, using defaults")
         return {
             "energy": 300.0, "carbs": 40.0, "protein": 15.0, "fat": 10.0,
             "mufa": 4.0, "pufa": 2.0, "safa": 3.0, "cholesterol": 20.0,
