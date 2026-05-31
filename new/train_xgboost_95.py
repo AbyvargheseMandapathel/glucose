@@ -20,7 +20,6 @@ def categorize_glucose(bg):
     elif bg <= 140: return 1  # Normal
     else: return 2  # High
 
-# Categorize for balancing and classification
 df['Category'] = df[target].apply(categorize_glucose)
 
 # 3. Feature Engineering (The Secret to 95%+)
